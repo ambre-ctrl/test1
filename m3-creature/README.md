@@ -7,6 +7,11 @@
 
 讓牠有天性：會對環境反應，看得出是活的。
 
+## 作品連結
+
+- 互動網頁（GitHub Pages）：<https://ambre-ctrl.github.io/test1/>
+- M3 簡報 PDF（線上翻頁）：<https://ambre-ctrl.github.io/test1/m3-report.pdf>
+
 ## 這一站要交的四件套
 
 - [ ] 程式碼：有行為的個體
