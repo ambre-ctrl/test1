@@ -1,0 +1,4900 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>深邃幽藍生物螢光水母群 · 暴衝</title>
+
+<!-- Fonts: Cinzel for Souls-like Demon's Souls typography, Fira Code for technical accents -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #010206;
+  color: #c9d1d9;
+  font-family: 'Cinzel', Georgia, -apple-system, sans-serif;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+canvas { display: block; }
+
+/* Subtle abyssal cave vignette */
+#vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(1, 2, 6, 0.80) 100%);
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #010206;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+#loading.hide { opacity: 0; visibility: hidden; pointer-events: none; display: none !important; }
+.loader-ring {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 189, 248, 0.12);
+  border-top-color: #38bdf8;
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Flash effect for overdrive burst */
+#flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 55%, rgba(96, 235, 255, 0.28), rgba(20, 90, 140, 0.12) 50%, transparent 80%);
+}
+#flash.fire { animation: flash-burst 0.9s cubic-bezier(0.1, 0.9, 0.2, 1); }
+@keyframes flash-burst {
+  0% { opacity: 0; transform: scale(0.96); }
+  15% { opacity: 1; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.0); }
+}
+
+/* -------------------------------------------------------------
+ * Demon's Souls Style UI Button (Reference: f385403bdcdefd073a1aadb78dd4977a.jpg)
+ * Ethereal horizontal mist bar, razor-fine hairline accents, classical cinematic serif
+ * ------------------------------------------------------------- */
+.ui-layer {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ui-layer.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(45px);
+}
+.pip.purple {
+  background: #c084fc;
+  box-shadow: 0 0 8px #c084fc;
+}
+
+.btn-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  width: auto;
+}
+
+.souls-btn {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 175px;
+  padding: 8px 16px;
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease;
+}
+
+/* Ethereal cyan-teal mist bar background behind text */
+.souls-btn .btn-mist {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: radial-gradient(ellipse 90% 75% at 50% 50%,
+    rgba(56, 189, 248, 0.38) 0%,
+    rgba(24, 120, 150, 0.24) 40%,
+    rgba(8, 48, 65, 0.10) 70%,
+    transparent 100%);
+  filter: blur(6px);
+  opacity: 0.85;
+  transition: opacity 0.4s ease, transform 0.4s ease, background 0.4s ease;
+  z-index: 1;
+}
+
+/* Hairline accent lines on top and bottom */
+.souls-btn .btn-line {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(96, 235, 255, 0.15) 15%,
+    rgba(180, 250, 255, 0.75) 50%,
+    rgba(96, 235, 255, 0.15) 85%,
+    transparent 100%);
+  opacity: 0.7;
+  transition: opacity 0.4s ease, transform 0.4s ease, left 0.4s ease, right 0.4s ease;
+  z-index: 2;
+}
+.souls-btn .btn-line.top { top: 0; }
+.souls-btn .btn-line.bottom { bottom: 0; }
+
+/* Diamond soul pips in center of hairline rules */
+.souls-btn .btn-pip {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: #cffafe;
+  box-shadow: 0 0 8px rgba(125, 245, 255, 0.9);
+  transform: translate(-50%, -50%) rotate(45deg);
+  left: 50%;
+  z-index: 3;
+  opacity: 0.8;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.souls-btn .btn-pip.top { top: 0; }
+.souls-btn .btn-pip.bottom { bottom: 0; }
+
+/* Classical cinematic serif text */
+.souls-btn .btn-text {
+  position: relative;
+  z-index: 4;
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ecfeff;
+  text-shadow: 0 0 10px rgba(125, 245, 255, 0.75), 0 0 20px rgba(34, 180, 210, 0.45);
+  transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+/* Secondary technical / traditional Chinese subtitle */
+.souls-btn .btn-sub {
+  position: relative;
+  z-index: 4;
+  margin-top: 2px;
+  font-family: 'Cinzel', -apple-system, sans-serif;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.30em;
+  color: rgba(186, 230, 253, 0.75);
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+  transition: color 0.3s ease;
+}
+
+.souls-btn .btn-hint {
+  margin-top: 3px;
+  font-family: 'Fira Code', monospace;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  color: rgba(140, 190, 220, 0.45);
+  pointer-events: none;
+  transition: color 0.3s ease;
+}
+
+/* Hover effects */
+.souls-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.45));
+}
+.souls-btn:hover .btn-mist {
+  opacity: 1;
+  background: radial-gradient(ellipse 95% 85% at 50% 50%,
+    rgba(96, 235, 255, 0.55) 0%,
+    rgba(34, 160, 200, 0.38) 45%,
+    rgba(12, 65, 88, 0.15) 75%,
+    transparent 100%);
+  filter: blur(8px);
+}
+.souls-btn:hover .btn-line {
+  left: 2%;
+  right: 2%;
+  opacity: 1;
+}
+.souls-btn:hover .btn-pip {
+  transform: translate(-50%, -50%) rotate(45deg) scale(1.3);
+  box-shadow: 0 0 14px rgba(125, 245, 255, 1);
+}
+.souls-btn:hover .btn-text {
+  color: #ffffff;
+  text-shadow: 0 0 20px rgba(165, 243, 252, 0.95), 0 0 38px rgba(56, 189, 248, 0.7);
+}
+
+/* Active / Firing state */
+.souls-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+.souls-btn.is-active .btn-mist {
+  opacity: 1;
+  background: radial-gradient(ellipse 100% 90% at 50% 50%,
+    rgba(125, 249, 255, 0.72) 0%,
+    rgba(45, 195, 240, 0.50) 45%,
+    rgba(16, 85, 115, 0.25) 75%,
+    transparent 100%);
+  filter: blur(10px);
+  animation: pulse-mist 1.2s ease-in-out infinite alternate;
+}
+@keyframes pulse-mist {
+  0% { transform: scale(0.98); opacity: 0.85; }
+  100% { transform: scale(1.05); opacity: 1; }
+}
+.souls-btn.is-active .btn-text {
+  color: #ffffff;
+  text-shadow: 0 0 24px rgba(220, 252, 231, 1), 0 0 46px rgba(56, 189, 248, 0.9);
+}
+.souls-btn.is-firing {
+  animation: souls-pop 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes souls-pop {
+  0% { transform: scale(1); }
+  25% { transform: scale(0.95); }
+  55% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+/* Pilot Deck & Creature Switcher (Demon's Souls Style) */
+.pilot-deck {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 20;
+  pointer-events: auto;
+}
+.pilot-badge {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: #38bdf8;
+  text-transform: uppercase;
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+  background: rgba(2, 8, 20, 0.75);
+  padding: 4px 16px;
+  border-radius: 4px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  backdrop-filter: blur(8px);
+  transition: all 0.3s ease;
+}
+.pilot-badge.ambush {
+  color: #c084fc;
+  border-color: rgba(192, 132, 252, 0.5);
+  text-shadow: 0 0 16px rgba(192, 132, 252, 0.8);
+}
+.pilot-badge.piloted {
+  color: #67e8f9;
+  border-color: rgba(103, 232, 249, 0.6);
+  text-shadow: 0 0 16px rgba(103, 232, 249, 0.8);
+}
+.jelly-selector-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.jelly-selector-row .souls-tag-btn {
+  white-space: nowrap;
+  padding: 5px 11px;
+  font-size: 11px;
+  letter-spacing: 1.1px;
+}
+.souls-tag-btn {
+  font-family: 'Cinzel', serif;
+  font-size: 11.5px;
+  letter-spacing: 1.8px;
+  color: #94a3b8;
+  background: rgba(3, 10, 24, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 6px 14px;
+  border-radius: 3px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: all 0.25s ease;
+  backdrop-filter: blur(6px);
+}
+.souls-tag-btn:hover {
+  color: #f1f5f9;
+  border-color: rgba(56, 189, 248, 0.5);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+}
+.souls-tag-btn.is-active {
+  color: #ffffff;
+  border-color: #38bdf8;
+  background: rgba(6, 182, 212, 0.18);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+}
+.souls-tag-btn .pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #64748b;
+}
+.souls-tag-btn .pip.cyan { background: #06b6d4; box-shadow: 0 0 8px #06b6d4; }
+.souls-tag-btn .pip.pink { background: #f43f5e; box-shadow: 0 0 8px #f43f5e; }
+.souls-tag-btn .pip.blue { background: #3b82f6; box-shadow: 0 0 8px #3b82f6; }
+.souls-tag-btn .pip.amber { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+.souls-tag-btn .pip.frost { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+.souls-tag-btn .pip.emerald { background: #10b981; box-shadow: 0 0 8px #10b981; }
+
+/* Left Side Season Controller Deck (Demon's Souls Style) */
+.season-deck {
+  position: fixed;
+  left: 24px;
+  bottom: 180px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: auto;
+}
+.season-badge {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  color: #f59e0b;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+  background: rgba(2, 8, 20, 0.82);
+  padding: 4px 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  backdrop-filter: blur(8px);
+  transition: all 0.4s ease;
+}
+.season-badge.winter {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+}
+.season-telemetry {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  color: #94a3b8;
+  margin-left: 2px;
+  transition: color 0.4s ease;
+}
+.season-btn-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+/* Dynamic Action Alert */
+.action-prompt {
+  position: fixed;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  opacity: 1;
+  white-space: nowrap;
+}
+.action-prompt.hide {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-8px);
+}
+.action-alert {
+  font-family: 'Cinzel', serif;
+  font-size: 13.5px;
+  letter-spacing: 2.5px;
+  color: #e0f2fe;
+  background: rgba(3, 12, 28, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  padding: 7px 22px;
+  border-radius: 4px;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+  text-shadow: 0 0 10px #38bdf8;
+  animation: promptPulse 1.8s infinite ease-in-out;
+}
+@keyframes promptPulse {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+/* Keybindings Guide in Bottom-Left Corner */
+.keys-legend {
+  position: fixed;
+  bottom: 22px;
+  left: 24px;
+  z-index: 15;
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  line-height: 1.7;
+  color: #64748b;
+  background: rgba(2, 6, 16, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 10px 16px;
+  border-radius: 6px;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+.keys-legend span {
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+</style>
+</head>
+
+<body>
+<div id="loading"><div class="loader-ring"></div></div>
+<div id="vignette"></div>
+<div id="flash"></div>
+
+<div class="pilot-deck">
+  <div class="pilot-badge" id="pilot-badge">OBSERVER · 全 景 自 律 巡 弋</div>
+  <div class="jelly-selector-row">
+    <button id="cam-free-btn" class="souls-tag-btn is-active" type="button" title="自由全景視角 [0 / ESC]">
+      <span class="pip"></span> 全景自由視角 [0]
+    </button>
+    <button id="pilot-cyan-btn" class="souls-tag-btn" type="button" title="操縱天青水母 [1]">
+      <span class="pip cyan"></span> ✦ 天青水母 [1]
+    </button>
+    <button id="pilot-pink-btn" class="souls-tag-btn" type="button" title="操縱幽粉水母 [2]">
+      <span class="pip pink"></span> ✦ 幽粉水母 [2]
+    </button>
+    <button id="pilot-blue-btn" class="souls-tag-btn" type="button" title="操縱湛藍水母 [3]">
+      <span class="pip blue"></span> ✦ 湛藍水母 [3]
+    </button>
+    <button id="view-toggle-btn" class="souls-tag-btn" type="button" title="切換第 1 / 第 3 人稱遊戲視角 [V]">
+      <span class="pip purple"></span> <span id="view-btn-text">視角: 第3人稱 [V]</span>
+    </button>
+    <button id="audio-toggle-btn" class="souls-tag-btn is-active" type="button" title="開關螺旋摩擦共振發聲器 [M]">
+      <span class="pip cyan" id="audio-pip"></span> <span id="audio-btn-text">螺旋發聲: 待啟動 [M]</span>
+    </button>
+  </div>
+</div>
+
+<div id="action-prompt" class="action-prompt hide">
+  <span class="action-alert" id="action-alert-text">✦ 靠 近 溶 洞 岩 壁 · 按 [E] 貼 壁 埋 伏 ✦</span>
+</div>
+
+<!-- Left Side Season Controller Deck -->
+<div class="season-deck" id="season-deck">
+  <div class="season-badge" id="season-badge">✦ 夏季 · 豐水暖季 ✦</div>
+  <div class="season-telemetry" id="season-telemetry">水位: 100% · 生態繁衍活躍中</div>
+  <div class="season-btn-row">
+    <button id="season-summer-btn" class="souls-tag-btn is-active" type="button" title="切換為夏季豐水暖季 [8]">
+      <span class="pip amber"></span> 豐水夏 [8]
+    </button>
+    <button id="season-winter-btn" class="souls-tag-btn" type="button" title="切換為冬季枯水寒季 [9]">
+      <span class="pip frost"></span> 枯水冬 [9]
+    </button>
+    <button id="season-auto-btn" class="souls-tag-btn is-active" type="button" title="切換自動季節循環輪替 [7]">
+      <span class="pip cyan"></span> 循環 [7]
+    </button>
+  </div>
+</div>
+
+<div class="keys-legend">
+  <div><span>[1][2][3]</span> 操縱水母 ｜ <span>[0/ESC]</span> 自由視角 ｜ <span>[V]</span> 1/3人稱 ｜ <span>[8][9][7]</span> 季節週期</div>
+  <div><span>[W/A/S/D]</span> 游動轉向 ｜ <span>[右鍵拖曳]</span> 轉向俯仰 ｜ <span>[SHIFT/R]</span> 下潛 ｜ <span>[SPACE]</span> 上浮 ｜ <span>[B]</span> 暴衝 ｜ <span>[E]</span> 貼壁伏擊</div>
+  <div><span>[F/點擊]</span> 夾爪突襲 ｜ <span>[Q]</span> 生物聲納 ｜ <span>[C]</span> 投餌 ｜ <span>[M]</span> 螺旋發聲 ｜ <span>[H]</span> 除錯面板</div>
+</div>
+
+<div class="ui-layer is-hidden" id="ui-action-layer">
+  <div class="btn-row">
+    <button id="ambush-btn" class="souls-btn" type="button" aria-label="貼壁埋伏">
+      <span class="btn-mist"></span>
+      <span class="btn-line top"></span>
+      <span class="btn-pip top"></span>
+      <span class="btn-text" id="ambush-btn-main">WALL AMBUSH</span>
+      <span class="btn-sub" id="ambush-btn-sub">✦ 貼 壁 埋 伏 ✦</span>
+      <span class="btn-pip bottom"></span>
+      <span class="btn-line bottom"></span>
+      <span class="btn-hint">[E] KEY</span>
+    </button>
+    <button id="clamp-btn" class="souls-btn" type="button" aria-label="夾爪突襲">
+      <span class="btn-mist"></span>
+      <span class="btn-line top"></span>
+      <span class="btn-pip top"></span>
+      <span class="btn-text" id="clamp-btn-main">PREDATORY CLAMP</span>
+      <span class="btn-sub" id="clamp-btn-sub">✦ 夾 爪 突 襲 ✦</span>
+      <span class="btn-pip bottom"></span>
+      <span class="btn-line bottom"></span>
+      <span class="btn-hint">[F] / CLICK</span>
+    </button>
+    <button id="sonar-btn" class="souls-btn" type="button" aria-label="生物聲納">
+      <span class="btn-mist"></span>
+      <span class="btn-line top"></span>
+      <span class="btn-pip top"></span>
+      <span class="btn-text" id="sonar-btn-main">BIO-SONAR</span>
+      <span class="btn-sub" id="sonar-btn-sub">✦ 生 物 聲 納 ✦</span>
+      <span class="btn-pip bottom"></span>
+      <span class="btn-line bottom"></span>
+      <span class="btn-hint">[Q] KEY</span>
+    </button>
+    <button id="burst-btn" class="souls-btn" type="button" aria-label="暴衝推進">
+      <span class="btn-mist"></span>
+      <span class="btn-line top"></span>
+      <span class="btn-pip top"></span>
+      <span class="btn-text" id="btn-text-main">BURST OVERDRIVE</span>
+      <span class="btn-sub" id="btn-text-sub">✦ 暴 衝 噴 流 ✦</span>
+      <span class="btn-pip bottom"></span>
+      <span class="btn-line bottom"></span>
+      <span class="btn-hint">SPACEBAR</span>
+    </button>
+    <button id="food-btn" class="souls-btn" type="button" aria-label="投放食物">
+      <span class="btn-mist"></span>
+      <span class="btn-line top"></span>
+      <span class="btn-pip top"></span>
+      <span class="btn-text" id="food-btn-text-main">RELEASE FOOD</span>
+      <span class="btn-sub" id="food-btn-text-sub">✦ 投 餌 誘 食 ✦</span>
+      <span class="btn-pip bottom"></span>
+      <span class="btn-line bottom"></span>
+      <span class="btn-hint">[C] / FEED</span>
+    </button>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import Stats from 'three/addons/libs/stats.module.js';
+import GUI from 'three/addons/libs/lil-gui.module.min.js';
+
+const TAU = Math.PI * 2;
+
+// Spatial bounding volume for autonomous swimming (~1.8x larger cavern range)
+const BOUNDS_XZ = 700;
+const BOUNDS_Y = 300;
+const MIN_SEPARATION = 165;
+const SOFT_BOUNDARY_FACTOR = 0.82;
+const CAMERA_SAFE_RADIUS = 745;
+const CAMERA_MIN_Y = -278;
+const CAMERA_MAX_Y = 300;
+
+const clock = new THREE.Clock();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x020713);
+scene.fog = new THREE.FogExp2(0x020a17, 0.00095);
+
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 5000);
+camera.position.set(0, 20, 500);
+
+// -------------------------------------------------------------
+// GitHub Open-Source Debug Tools: Stats.js & lil-gui
+// -------------------------------------------------------------
+const stats = new Stats();
+stats.showPanel(0); // 0: fps, 1: ms, 2: mb
+stats.dom.style.position = 'fixed';
+stats.dom.style.top = '16px';
+stats.dom.style.left = '16px';
+stats.dom.style.zIndex = '35';
+stats.dom.style.opacity = '0.85';
+document.body.appendChild(stats.dom);
+
+const debugParams = {
+  cameraMode: '3RD_PERSON', // '3RD_PERSON' | '1ST_PERSON'
+  chaseDistance: 225,
+  chaseHeight: 58,
+  cameraDamping: 6.5,
+  flattenRatio: 0.18,
+  flattenSpread: 1.55,
+  detachImpulse: 3.2,
+  bloomStrength: 0.64,
+  causticsSpeed: 1.0
+};
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(innerWidth, innerHeight),
+  0.64,
+  0.30,
+  0.78
+);
+composer.addPass(bloomPass);
+
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 col=texture2D(tDiffuse,vUv); vec2 p=vUv-0.5; col.rgb*=(1.0-dot(p,p)*0.45); gl_FragColor=col; }`
+};
+composer.addPass(new ShaderPass(GradeShader));
+composer.addPass(new OutputPass());
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.enablePan = false;
+controls.minDistance = 120;
+controls.maxDistance = 620;
+controls.target.set(0, 10, 0);
+
+const hemiLight = new THREE.HemisphereLight(0x0a223a, 0x01050e, 0.65);
+scene.add(hemiLight);
+
+// -------------------------------------------------------------
+// Subterranean Karst Cavern & Submerged Hydrosphere (400 Years Post-Plastic)
+// Based on Structural Blueprint:
+// Karst Stalactites, Stalagmites, Pillars, Arches, Peat Sediment Bed,
+// Rising Bubbles System, and Bioluminescent Calcite Crystal Clusters.
+// -------------------------------------------------------------
+
+// Subterranean water illumination
+const waterAmbient = new THREE.AmbientLight(0x051a32, 0.90);
+scene.add(waterAmbient);
+
+const waterDownLight = new THREE.DirectionalLight(0x38bdf8, 0.70);
+waterDownLight.position.set(30, 480, 20);
+scene.add(waterDownLight);
+
+// Central subterranean water column volume radiance
+const waterPoolGlow = new THREE.PointLight(0x0284c7, 36, 620, 1.8);
+waterPoolGlow.position.set(0, 120, 0);
+scene.add(waterPoolGlow);
+
+// Cavern Rock Shader Material (with animated underwater caustic refraction ripples)
+const cavernRockMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uWaterLevel: { value: 190.0 },
+    uWaterProgress: { value: 1.0 },
+    uColorBase: { value: new THREE.Color(0x030c1a) },    // Deep abyssal slate
+    uColorRock: { value: new THREE.Color(0x0e2642) },    // Submerged wet limestone
+    uColorPeat: { value: new THREE.Color(0x02060c) },    // Fermented peat bed
+    uColorCaustic: { value: new THREE.Color(0x38bdf8) }, // Aqua caustic ripples
+    uFogColor: { value: new THREE.Color(0x020a17) },
+    uFogDensity: { value: 0.00095 }
+  },
+  vertexShader: `
+    varying vec3 vWorldPos;
+    varying vec3 vNormal;
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      vNormal = normalize(normalMatrix * normal);
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform float uWaterLevel;
+    uniform float uWaterProgress;
+    uniform vec3 uColorBase;
+    uniform vec3 uColorRock;
+    uniform vec3 uColorPeat;
+    uniform vec3 uColorCaustic;
+    uniform vec3 uFogColor;
+    uniform float uFogDensity;
+    varying vec3 vWorldPos;
+    varying vec3 vNormal;
+    varying vec2 vUv;
+
+    void main() {
+      vec3 N = normalize(gl_FrontFacing ? vNormal : -vNormal);
+
+      // Stratified coloring: dark peat at bottom (Y < -160), wet limestone on walls & ceiling
+      float peatWeight = smoothstep(-150.0, -260.0, vWorldPos.y);
+      vec3 rockCol = mix(uColorRock, uColorPeat, peatWeight);
+
+      // Procedural rock texture noise
+      float n1 = sin(vWorldPos.x * 0.025) * cos(vWorldPos.y * 0.025) * sin(vWorldPos.z * 0.025);
+      float n2 = sin(vWorldPos.x * 0.06 + vWorldPos.z * 0.06);
+      rockCol += (n1 * 0.035 + n2 * 0.02);
+
+      // Directional water lighting from above
+      vec3 lightDir = normalize(vec3(0.25, 0.95, 0.2));
+      float diff = max(dot(N, lightDir), 0.0);
+      vec3 litCol = rockCol * (0.48 + diff * 0.72);
+
+      // Underwater caustic refraction ripples (only beneath current water level)
+      float waterDepthMask = smoothstep(uWaterLevel + 16.0, uWaterLevel - 16.0, vWorldPos.y);
+      float c1 = sin(vWorldPos.x * 0.028 + uTime * 0.8) * cos(vWorldPos.z * 0.028 + uTime * 0.65);
+      float c2 = sin((vWorldPos.x * 0.6 - vWorldPos.z * 0.7) * 0.035 - uTime * 0.95);
+      float caustic = pow(clamp(c1 + c2, 0.0, 1.0), 2.8);
+      float causticMask = clamp(N.y * 0.5 + 0.55, 0.2, 1.0);
+      litCol += uColorCaustic * (caustic * 0.72 * causticMask * waterDepthMask);
+
+      // Glowing waterline contact band where the water surface meets the cavern wall
+      float waterLine = 1.0 - smoothstep(6.0, 38.0, abs(vWorldPos.y - uWaterLevel));
+      litCol += uColorCaustic * (waterLine * 0.28 + waterLine * caustic * 0.45);
+
+      // Wet rock specular reflection (glossy water sheen)
+      vec3 viewDir = normalize(cameraPosition - vWorldPos);
+      vec3 halfDir = normalize(lightDir + viewDir);
+      float spec = pow(max(dot(N, halfDir), 0.0), 28.0) * 0.38;
+      litCol += vec3(0.35, 0.65, 0.9) * spec;
+
+      // Submerged water depth fog
+      float dist = length(cameraPosition - vWorldPos);
+      float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+      vec3 finalCol = mix(litCol, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+      gl_FragColor = vec4(finalCol, 1.0);
+    }
+  `,
+  side: THREE.DoubleSide
+});
+
+const cavernShellMat = new THREE.ShaderMaterial({
+  uniforms: cavernRockMat.uniforms,
+  vertexShader: cavernRockMat.vertexShader,
+  fragmentShader: cavernRockMat.fragmentShader,
+  side: THREE.BackSide
+});
+
+const cavernGroup = new THREE.Group();
+cavernGroup.name = 'CavernTerrain';
+
+function perturbVertices(geo, ampX, ampY, ampZ) {
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const n = Math.sin(x * 0.012 + y * 0.015) * Math.cos(z * 0.012 + y * 0.012);
+    pos.setXYZ(
+      i,
+      x + n * ampX + Math.sin(y * 0.04) * (ampX * 0.3),
+      y + n * ampY,
+      z + n * ampZ + Math.cos(x * 0.04) * (ampZ * 0.3)
+    );
+  }
+  geo.computeVertexNormals();
+}
+
+// 1. Hollow Cavern Envelope (Spacious boundary: R=760..860, H=640)
+const wallGeo = new THREE.CylinderGeometry(760, 860, 640, 48, 28, true);
+perturbVertices(wallGeo, 45, 15, 45);
+const wallMesh = new THREE.Mesh(wallGeo, cavernShellMat);
+cavernGroup.add(wallMesh);
+
+const floorGeo = new THREE.CircleGeometry(860, 48);
+floorGeo.rotateX(-Math.PI * 0.5);
+perturbVertices(floorGeo, 25, 20, 25);
+const floorMesh = new THREE.Mesh(floorGeo, cavernShellMat);
+floorMesh.position.y = -320;
+cavernGroup.add(floorMesh);
+
+const ceilingGeo = new THREE.CircleGeometry(760, 48);
+ceilingGeo.rotateX(Math.PI * 0.5);
+perturbVertices(ceilingGeo, 25, 20, 25);
+const ceilingMesh = new THREE.Mesh(ceilingGeo, cavernShellMat);
+ceilingMesh.position.y = 320;
+cavernGroup.add(ceilingMesh);
+
+// 2. Hanging Stalactites (Ceiling to Downward, framing the upper cave)
+const stalactiteData = [
+  // Central grand stalactites
+  { x: 20, z: -40, r: 36, len: 180, y: 320 },
+  { x: -60, z: 50, r: 32, len: 165, y: 320 },
+  { x: 80, z: 70, r: 30, len: 155, y: 320 },
+  { x: -90, z: -80, r: 28, len: 145, y: 320 },
+  // Perimeter medium stalactites
+  { x: -200, z: -170, r: 26, len: 140, y: 320 },
+  { x: 220, z: -190, r: 28, len: 150, y: 320 },
+  { x: 250, z: 120, r: 25, len: 135, y: 320 },
+  { x: -280, z: 40, r: 24, len: 130, y: 320 },
+  { x: 150, z: 230, r: 23, len: 125, y: 320 },
+  { x: -170, z: 250, r: 25, len: 135, y: 320 },
+  { x: -320, z: -140, r: 22, len: 120, y: 320 },
+  { x: 330, z: -60, r: 21, len: 115, y: 320 },
+  // Outer perimeter stalactites
+  { x: 400, z: 90, r: 18, len: 105, y: 320 },
+  { x: -420, z: -70, r: 19, len: 110, y: 320 },
+  { x: 60, z: -380, r: 20, len: 115, y: 320 },
+  { x: -70, z: 390, r: 18, len: 100, y: 320 }
+];
+
+stalactiteData.forEach(d => {
+  const cone = new THREE.ConeGeometry(d.r, d.len, 14, 14, false);
+  cone.rotateX(Math.PI);
+  const pos = cone.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const py = pos.getY(i);
+    const ring = Math.sin(py * 0.12) * (d.r * 0.12) + Math.cos(py * 0.25) * (d.r * 0.06);
+    pos.setX(i, pos.getX(i) + ring);
+    pos.setZ(i, pos.getZ(i) + ring);
+  }
+  cone.computeVertexNormals();
+  const mesh = new THREE.Mesh(cone, cavernRockMat);
+  mesh.position.set(d.x, d.y - d.len * 0.5, d.z);
+  cavernGroup.add(mesh);
+});
+
+// 3. Rising Stalagmites (Floor to Upward)
+const stalagmiteData = [
+  { x: -40, z: 70, r: 42, len: 155 },
+  { x: 90, z: -50, r: 38, len: 140 },
+  { x: -130, z: -110, r: 34, len: 130 },
+  { x: 160, z: 100, r: 32, len: 125 },
+  { x: -210, z: 140, r: 30, len: 120 },
+  { x: 260, z: -120, r: 33, len: 130 },
+  { x: -290, z: -60, r: 28, len: 110 },
+  { x: 220, z: 200, r: 29, len: 115 },
+  { x: -110, z: 250, r: 26, len: 105 },
+  { x: 90, z: -260, r: 28, len: 110 },
+  { x: -260, z: -220, r: 25, len: 100 },
+  { x: 330, z: 30, r: 24, len: 95 }
+];
+
+stalagmiteData.forEach(d => {
+  const cone = new THREE.ConeGeometry(d.r, d.len, 14, 12, false);
+  const pos = cone.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const py = pos.getY(i);
+    const ring = Math.sin(py * 0.10) * (d.r * 0.10);
+    pos.setX(i, pos.getX(i) + ring);
+    pos.setZ(i, pos.getZ(i) + ring);
+  }
+  cone.computeVertexNormals();
+  const mesh = new THREE.Mesh(cone, cavernRockMat);
+  mesh.position.set(d.x, -320 + d.len * 0.5, d.z);
+  cavernGroup.add(mesh);
+});
+
+// 4. Karst Columns (Ceiling to Floor Pillars connecting the cavern)
+function createKarstColumn(baseX, baseZ, rBase, rWaist, twist) {
+  const colGeo = new THREE.CylinderGeometry(rBase * 0.85, rBase, 640, 24, 32, true);
+  const pos = colGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i); // -320 to +320
+    const t = Math.abs(y) / 320.0;
+    const targetR = rWaist + (rBase - rWaist) * Math.pow(t, 1.4);
+    const currentR = Math.hypot(pos.getX(i), pos.getZ(i));
+    const scale = targetR / Math.max(currentR, 0.001);
+    const angle = Math.atan2(pos.getZ(i), pos.getX(i));
+    const flute = 1.0 + 0.12 * Math.sin(angle * 7.0 + y * twist);
+    pos.setX(i, pos.getX(i) * scale * flute);
+    pos.setZ(i, pos.getZ(i) * scale * flute);
+  }
+  colGeo.computeVertexNormals();
+  const mesh = new THREE.Mesh(colGeo, cavernRockMat);
+  mesh.position.set(baseX, 0, baseZ);
+  return mesh;
+}
+
+// Three structural pillars framing the swimming lagoon
+cavernGroup.add(createKarstColumn(250, -140, 56, 26, 0.012));
+cavernGroup.add(createKarstColumn(-270, 100, 52, 24, -0.010));
+cavernGroup.add(createKarstColumn(-110, -270, 48, 22, 0.009));
+
+// 5. Natural Karst Arch (in the background, creating dramatic depth)
+const archCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-310, -310, -80),
+  new THREE.Vector3(-240, -110, -140),
+  new THREE.Vector3(-140, -20, -190),
+  new THREE.Vector3(-30, -110, -230),
+  new THREE.Vector3(40, -310, -260)
+]);
+const archGeo = new THREE.TubeGeometry(archCurve, 28, 22, 10, false);
+perturbVertices(archGeo, 10, 10, 10);
+const archMesh = new THREE.Mesh(archGeo, cavernRockMat);
+cavernGroup.add(archMesh);
+
+scene.add(cavernGroup);
+
+// -------------------------------------------------------------
+// Glowing Calcite Crystals (發光的方解石晶簇)
+// Placed in grotto corners, rock crevices, and pillar bases
+// -------------------------------------------------------------
+const crystalMaterials = [];
+
+const crystalClusters = [
+  {
+    name: 'Azure Grotto',
+    x: 350, y: -230, z: 180,
+    colorHex: 0x22d3ee,
+    colorCore: 0x67e8f9,
+    lightColor: 0x06b6d4,
+    lightDist: 260,
+    count: 15,
+    scale: 1.1
+  },
+  {
+    name: 'Amethyst Crevice',
+    x: -370, y: -220, z: -210,
+    colorHex: 0xa855f7,
+    colorCore: 0xe879f9,
+    lightColor: 0x9333ea,
+    lightDist: 240,
+    count: 14,
+    scale: 1.05
+  },
+  {
+    name: 'Pillar Base Alcove',
+    x: 220, y: -270, z: -115,
+    colorHex: 0x34d399,
+    colorCore: 0xa7f3d0,
+    lightColor: 0x10b981,
+    lightDist: 220,
+    count: 12,
+    scale: 0.95
+  },
+  {
+    name: 'High Karst Shelf',
+    x: -240, y: 140, z: 140,
+    colorHex: 0x93c5fd,
+    colorCore: 0xdbeafe,
+    lightColor: 0x60a5fa,
+    lightDist: 220,
+    count: 11,
+    scale: 0.95
+  },
+  {
+    name: 'Peat Mud Trench',
+    x: 80, y: -290, z: 270,
+    colorHex: 0xfbbf24,
+    colorCore: 0xfef08a,
+    lightColor: 0xf59e0b,
+    lightDist: 210,
+    count: 12,
+    scale: 0.90
+  }
+];
+
+crystalClusters.forEach((c, cIdx) => {
+  const clusterGroup = new THREE.Group();
+  clusterGroup.position.set(c.x, c.y, c.z);
+
+  const cMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uColorEdge: { value: new THREE.Color(c.colorHex) },
+      uColorCore: { value: new THREE.Color(c.colorCore) },
+      uOffset: { value: cIdx * 1.3 }
+    },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mv.xyz;
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uColorEdge;
+      uniform vec3 uColorCore;
+      uniform float uOffset;
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      void main() {
+        vec3 V = normalize(vViewPos);
+        vec3 N = normalize(vNormal);
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.2);
+        float pulse = 0.72 + 0.28 * sin(uTime * 1.8 + uOffset);
+        vec3 col = mix(uColorEdge, uColorCore, 0.40 + 0.60 * fresnel) * pulse * 2.85;
+        float alpha = 0.75 + 0.25 * fresnel;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: true,
+    blending: THREE.AdditiveBlending
+  });
+  crystalMaterials.push(cMat);
+
+  // Scalenohedral / hexagonal calcite prism geometry
+  for (let k = 0; k < c.count; k++) {
+    const h = THREE.MathUtils.randFloat(22, 65) * c.scale;
+    const r = THREE.MathUtils.randFloat(4.5, 11.0) * c.scale;
+    const geo = new THREE.CylinderGeometry(0, r, h, 6, 1);
+    const m = new THREE.Mesh(geo, cMat);
+
+    const angle = (k / c.count) * Math.PI * 2 + Math.random() * 0.4;
+    const tilt = THREE.MathUtils.randFloat(0.18, 0.65);
+    const dist = THREE.MathUtils.randFloat(5, 26) * c.scale;
+
+    m.position.set(Math.cos(angle) * dist, h * 0.45, Math.sin(angle) * dist);
+    m.rotation.set(
+      Math.sin(angle) * tilt,
+      Math.random() * Math.PI,
+      -Math.cos(angle) * tilt
+    );
+    clusterGroup.add(m);
+  }
+
+  // Soft colored point light illuminating adjacent cave rock surfaces
+  const cLight = new THREE.PointLight(c.lightColor, 38, c.lightDist * 1.15, 2.0);
+  cLight.position.set(0, 18, 0);
+  clusterGroup.add(cLight);
+
+  scene.add(clusterGroup);
+});
+
+// -------------------------------------------------------------
+// Rising Underwater Bubbles System (水中氣泡系統)
+// 240 bubbles rising with hydrodynamics wobble from peat bed
+// -------------------------------------------------------------
+const bubbleCount = 300;
+const bubbleGeo = new THREE.BufferGeometry();
+const bPos = new Float32Array(bubbleCount * 3);
+const bBaseX = new Float32Array(bubbleCount);
+const bBaseZ = new Float32Array(bubbleCount);
+const bSpeed = new Float32Array(bubbleCount);
+const bWobble = new Float32Array(bubbleCount);
+const bPhase = new Float32Array(bubbleCount);
+const bSize = new Float32Array(bubbleCount);
+
+for (let i = 0; i < bubbleCount; i++) {
+  const r = THREE.MathUtils.randFloat(20, 420);
+  const th = THREE.MathUtils.randFloat(0, Math.PI * 2);
+  const bx = Math.cos(th) * r;
+  const bz = Math.sin(th) * r;
+  bBaseX[i] = bx;
+  bBaseZ[i] = bz;
+  bPos[i * 3 + 0] = bx;
+  bPos[i * 3 + 1] = THREE.MathUtils.randFloat(-280, 260);
+  bPos[i * 3 + 2] = bz;
+  bSpeed[i] = THREE.MathUtils.randFloat(35, 85);
+  bWobble[i] = THREE.MathUtils.randFloat(1.5, 4.2);
+  bPhase[i] = THREE.MathUtils.randFloat(0, Math.PI * 2);
+  bSize[i] = THREE.MathUtils.randFloat(2.5, 9.5);
+}
+
+bubbleGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+bubbleGeo.setAttribute('aSize', new THREE.BufferAttribute(bSize, 1));
+
+const bubbleMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uColor: { value: new THREE.Color(0xa5f3fc) }
+  },
+  vertexShader: `
+    attribute float aSize;
+    varying float vDist;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = clamp(aSize * (360.0 / max(-mv.z, 0.1)), 1.5, 48.0);
+      vDist = -mv.z;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uColor;
+    varying float vDist;
+    void main() {
+      vec2 p = gl_PointCoord * 2.0 - 1.0;
+      float r = length(p);
+      if (r > 1.0) discard;
+
+      // Spherical bubble membrane: glowing outer rim
+      float rim = pow(smoothstep(0.35, 0.96, r), 2.2);
+      float interior = smoothstep(1.0, 0.7, r) * 0.12;
+
+      // Top-left primary specular highlight (water reflection)
+      vec2 h1 = p - vec2(-0.35, 0.35);
+      float spec1 = exp(-dot(h1, h1) * 26.0) * 0.95;
+
+      // Bottom-right secondary subtle reflection
+      vec2 h2 = p - vec2(0.28, -0.28);
+      float spec2 = exp(-dot(h2, h2) * 38.0) * 0.40;
+
+      vec3 col = uColor * (rim * 1.6 + interior) + vec3(1.0) * (spec1 + spec2);
+      float alpha = clamp(rim * 0.75 + interior + spec1 * 0.9 + spec2 * 0.4, 0.0, 0.9);
+      gl_FragColor = vec4(col, alpha);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+
+const bubblePoints = new THREE.Points(bubbleGeo, bubbleMat);
+scene.add(bubblePoints);
+
+// Subterranean Karst Water Surface Plane (extended across the whole cavern, blended into the rock walls)
+const CAVERN_WATER_RADIUS = 900.0;
+const waterSurfaceGeo = new THREE.PlaneGeometry(1900, 1900, 96, 96);
+waterSurfaceGeo.rotateX(-Math.PI * 0.5);
+const waterSurfaceMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uColor: { value: new THREE.Color(0x38bdf8) },
+    uRadius: { value: CAVERN_WATER_RADIUS }
+  },
+  vertexShader: `
+    uniform float uTime;
+    uniform float uRadius;
+    varying vec2 vUv;
+    varying vec3 vWorldPos;
+    void main() {
+      vUv = uv;
+      vec3 p = position;
+      float radial = length(p.xz) / uRadius;
+      float rimWave = smoothstep(0.55, 1.0, radial);
+      p.y += sin(p.x * 0.026 + uTime * 1.05) * cos(p.z * 0.026 + uTime * 0.82) * (2.0 + rimWave * 3.2);
+      p.y += sin(length(p.xz) * 0.045 - uTime * 1.35) * rimWave * 2.4;
+      vec4 wp = modelMatrix * vec4(p, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uColor;
+    uniform float uRadius;
+    varying vec2 vUv;
+    varying vec3 vWorldPos;
+    void main() {
+      float radial = length(vWorldPos.xz) / uRadius;
+      float edgeFade = 1.0 - smoothstep(0.82, 1.0, radial);
+      float rim = smoothstep(0.78, 0.96, radial) * (1.0 - smoothstep(0.96, 1.0, radial));
+      float wave = sin(vWorldPos.x * 0.052 + uTime * 1.4) * cos(vWorldPos.z * 0.052 + uTime * 1.1);
+      float alpha = edgeFade * (0.20 + 0.16 * wave + 0.26 * rim);
+      vec3 col = mix(uColor, vec3(0.85, 0.98, 1.0), clamp(wave * 0.5 + 0.5, 0.0, 1.0));
+      col += vec3(0.10, 0.45, 0.72) * rim * 0.75;
+      gl_FragColor = vec4(col, alpha);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide
+});
+const waterSurfaceMesh = new THREE.Mesh(waterSurfaceGeo, waterSurfaceMat);
+waterSurfaceMesh.position.y = 190.0;
+scene.add(waterSurfaceMesh);
+
+// Courtship Spores Particle System (Summer Spawning Bloom)
+const SPORE_COUNT = 96;
+const sporeGeo = new THREE.BufferGeometry();
+const sporePosArr = new Float32Array(SPORE_COUNT * 3);
+const sporeColArr = new Float32Array(SPORE_COUNT * 3);
+const sporeAlphaArr = new Float32Array(SPORE_COUNT);
+for (let i = 0; i < SPORE_COUNT; i++) {
+  sporePosArr[i * 3 + 1] = -9999;
+  sporeColArr[i * 3] = 0.4;
+  sporeColArr[i * 3 + 1] = 0.9;
+  sporeColArr[i * 3 + 2] = 1.0;
+  sporeAlphaArr[i] = 0.0;
+}
+sporeGeo.setAttribute('position', new THREE.BufferAttribute(sporePosArr, 3));
+sporeGeo.setAttribute('color', new THREE.BufferAttribute(sporeColArr, 3));
+sporeGeo.setAttribute('alpha', new THREE.BufferAttribute(sporeAlphaArr, 1));
+const sporeMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: `
+    attribute vec3 color;
+    attribute float alpha;
+    varying vec3 vCol;
+    varying float vAlpha;
+    void main() {
+      vCol = color;
+      vAlpha = alpha;
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = (18.0 / -mvPosition.z) * 60.0;
+      gl_Position = projectionMatrix * mvPosition;
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vCol;
+    varying float vAlpha;
+    void main() {
+      float d = length(gl_PointCoord - vec2(0.5));
+      if (d > 0.5) discard;
+      float strength = pow(1.0 - d * 2.0, 1.8);
+      gl_FragColor = vec4(vCol * 2.0, strength * vAlpha);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexColors: true
+});
+const sporePoints = new THREE.Points(sporeGeo, sporeMat);
+scene.add(sporePoints);
+
+const activeSpores = [];
+function spawnCourtshipSpores(centerPos, colorHex) {
+  const c = new THREE.Color(colorHex);
+  for (let i = 0; i < 24; i++) {
+    const vel = new THREE.Vector3(
+      THREE.MathUtils.randFloatSpread(18),
+      THREE.MathUtils.randFloatSpread(18),
+      THREE.MathUtils.randFloatSpread(18)
+    );
+    activeSpores.push({
+      pos: centerPos.clone(),
+      vel,
+      life: 1.0,
+      decay: THREE.MathUtils.randFloat(0.35, 0.55),
+      color: c
+    });
+    if (activeSpores.length > SPORE_COUNT) activeSpores.shift();
+  }
+}
+
+function updateBubbles(dt, t, anyBurst) {
+  const speedMult = anyBurst ? 2.8 : 1.0;
+  const pos = bubbleGeo.attributes.position;
+  const maxBubbleY = (typeof SEASON !== 'undefined') ? (SEASON.waterSurfaceY - 4.0) : 260.0;
+  for (let i = 0; i < bubbleCount; i++) {
+    let y = pos.getY(i) + bSpeed[i] * dt * speedMult;
+    if (y > maxBubbleY) {
+      y = THREE.MathUtils.randFloat(-295, -260);
+      const r = THREE.MathUtils.randFloat(20, 420);
+      const th = THREE.MathUtils.randFloat(0, Math.PI * 2);
+      bBaseX[i] = Math.cos(th) * r;
+      bBaseZ[i] = Math.sin(th) * r;
+    }
+    pos.setY(i, y);
+    const wobble = bWobble[i] * (anyBurst ? 1.6 : 1.0);
+    pos.setX(i, bBaseX[i] + Math.sin(t * 3.2 + bPhase[i]) * wobble);
+    pos.setZ(i, bBaseZ[i] + Math.cos(t * 2.8 + bPhase[i]) * wobble);
+  }
+  pos.needsUpdate = true;
+  bubbleMat.uniforms.uTime.value = t;
+}
+
+
+// -------------------------------------------------------------
+
+// -------------------------------------------------------------
+// Shared drifting motes (underwater marine snow)
+// -------------------------------------------------------------
+const snowCount = 260, sArr = [];
+for (let i = 0; i < snowCount; i++) {
+  sArr.push(
+    THREE.MathUtils.randFloat(-800, 800),
+    THREE.MathUtils.randFloat(-500, 500),
+    THREE.MathUtils.randFloat(-700, 700)
+  );
+}
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.Float32BufferAttribute(sArr, 3));
+const snowMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uSpeedMultiplier: { value: 1.0 }, uColor: { value: new THREE.Color(0x9fe8ff) } },
+  vertexShader: `
+    uniform float uTime;
+    uniform float uSpeedMultiplier;
+    void main() {
+      vec3 p = position;
+      p.y += sin(uTime * 0.35 * uSpeedMultiplier + position.x * 0.005) * 10.0;
+      p.z += cos(uTime * 0.25 * uSpeedMultiplier + position.y * 0.004) * 8.0;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = max(1.2, 2.4 * (240.0 / -mv.z));
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uColor;
+    void main() {
+      vec2 c = gl_PointCoord - 0.5;
+      if (length(c) > 0.5) discard;
+      float a = smoothstep(0.5, 0.05, length(c)) * 0.35;
+      gl_FragColor = vec4(uColor * 1.6, a);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+scene.add(new THREE.Points(snowGeo, snowMat));
+
+// -------------------------------------------------------------
+
+// -------------------------------------------------------------
+// Wall Proximity Detection (for Karst Ambush Mode)
+// -------------------------------------------------------------
+function getNearestWallSurface(pos) {
+  let bestDist = Infinity;
+  let normal = new THREE.Vector3(0, 0, 1);
+  let surfacePos = new THREE.Vector3();
+
+  // 1. Karst Pillars
+  const pillars = [
+    { x: 250, z: -140, r: 38 },
+    { x: -270, z: 100, r: 34 },
+    { x: -110, z: -270, r: 30 }
+  ];
+  pillars.forEach(p => {
+    const dx = pos.x - p.x;
+    const dz = pos.z - p.z;
+    const dXZ = Math.hypot(dx, dz);
+    const distToSurface = dXZ - p.r;
+    if (distToSurface < bestDist) {
+      bestDist = distToSurface;
+      normal.set(dx / Math.max(dXZ, 0.001), 0, dz / Math.max(dXZ, 0.001)).normalize();
+      surfacePos.set(p.x + normal.x * p.r, pos.y, p.z + normal.z * p.r);
+    }
+  });
+
+  // 2. Outer Cavern Shell (Cylinder R ~ 720)
+  const rXZ = Math.hypot(pos.x, pos.z);
+  const distToOuter = 720 - rXZ;
+  if (distToOuter < bestDist) {
+    bestDist = distToOuter;
+    normal.set(-pos.x / Math.max(rXZ, 0.001), 0, -pos.z / Math.max(rXZ, 0.001)).normalize();
+    surfacePos.set(normal.x * -720, pos.y, normal.z * -720);
+  }
+
+  // 3. Peat Bed Floor (Y ~ -300)
+  const distFloor = Math.abs(pos.y - (-300));
+  if (distFloor < bestDist) {
+    bestDist = distFloor;
+    normal.set(0, 1, 0);
+    surfacePos.set(pos.x, -300, pos.z);
+  }
+
+  return { dist: Math.max(0, bestDist), normal, surfacePos };
+}
+
+// Keep the observer / chase camera inside the rock envelope so rotating the view never clips through the cave wall
+function constrainCameraToCavern(pos) {
+  const r = Math.hypot(pos.x, pos.z);
+  if (r > CAMERA_SAFE_RADIUS) {
+    const k = CAMERA_SAFE_RADIUS / r;
+    pos.x *= k;
+    pos.z *= k;
+  }
+  pos.y = THREE.MathUtils.clamp(pos.y, CAMERA_MIN_Y, CAMERA_MAX_Y);
+  return pos;
+}
+
+// -------------------------------------------------------------
+// Bioluminescent Sonar Pulse Ring Wave Mesh
+// -------------------------------------------------------------
+const sonarRingGeo = new THREE.RingGeometry(1.5, 7.5, 64);
+sonarRingGeo.rotateX(-Math.PI * 0.5);
+const sonarRingMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uProgress: { value: 1.0 },
+    uColor: { value: new THREE.Color(0x38bdf8) }
+  },
+  vertexShader: `
+    varying vec3 vPos;
+    void main() {
+      vPos = position;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uProgress;
+    uniform vec3 uColor;
+    varying vec3 vPos;
+    void main() {
+      float r = length(vPos.xz);
+      // Clean radial ring gradient from 1.5 to 7.5
+      float ringGlow = smoothstep(1.5, 4.5, r) * (1.0 - smoothstep(5.0, 7.5, r));
+      float fade = (1.0 - uProgress);
+      float alpha = fade * fade * ringGlow * 1.35;
+      gl_FragColor = vec4(uColor * 2.8, alpha);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide
+});
+const sonarRingMesh = new THREE.Mesh(sonarRingGeo, sonarRingMat);
+sonarRingMesh.visible = false;
+scene.add(sonarRingMesh);
+
+// Creature Palettes: Cyan (青色) / Pink (粉色) / Blue (藍色)
+// Distinct jewel-toned, bioluminescent identities
+// -------------------------------------------------------------
+const speciesPalettes = [
+  {
+    name: 'CYAN',
+    label: '天青',
+    primaryGlow: 0x06b6d4,        // Pure turquoise
+    secondaryGlow: 0x10b981,      // Emerald seafoam
+    membraneBase: 0x02161a,       // Abyssal petrol green
+    membraneRim: 0x22d3ee,        // Radiant cyan rim
+    membraneCore: 0xcffafe,       // Ethereal crystal cyan
+    coreLineColor: 0x67e8f9,      // Glowing cyan lines
+    coreLineEmissive: 0x0891b2,   // Deep teal emission
+    tentacleColor: 0xa5f3fc,      // Aqua tentacles
+    tentacleEmissive: 0x0e7490,   // Glowing aqua tentacles
+    beadEmissive: 0x22d3ee,       // Turquoise pearls
+    beadLight: 0x06b6d4           // Cyan point lights
+  },
+  {
+    name: 'PINK',
+    label: '幽粉',
+    primaryGlow: 0xe11d48,        // Deep rose
+    secondaryGlow: 0xf43f5e,      // Vibrant magenta
+    membraneBase: 0x160410,       // Abyssal wine
+    membraneRim: 0xf43f5e,        // Radiant pink-magenta
+    membraneCore: 0xfce7f3,       // Soft pale rose glow
+    coreLineColor: 0xfda4af,      // Bright pink lines
+    coreLineEmissive: 0xdb2777,   // Deep fuchsia emission
+    tentacleColor: 0xfbcfe8,      // Rose tentacles
+    tentacleEmissive: 0xbe185d,   // Glowing rose tentacles
+    beadEmissive: 0xf43f5e,       // Vivid magenta pearls
+    beadLight: 0xe11d48           // Warm rose point lights
+  },
+  {
+    name: 'BLUE',
+    label: '星藍',
+    primaryGlow: 0x1d4ed8,        // Deep royal cobalt
+    secondaryGlow: 0x38bdf8,      // Electric cyan-blue
+    membraneBase: 0x030718,       // Abyssal midnight navy
+    membraneRim: 0x3b82f6,        // Vibrant azure sapphire
+    membraneCore: 0xbfdbfe,       // Ethereal ice-azure
+    coreLineColor: 0x93c5fd,      // Glowing sapphire lines
+    coreLineEmissive: 0x2563eb,   // Brilliant cobalt emission
+    tentacleColor: 0xbfdbfe,      // Azure tentacles
+    tentacleEmissive: 0x1d4ed8,   // Deep blue tentacle glow
+    beadEmissive: 0x38bdf8,       // Electric azure pearls
+    beadLight: 0x2563eb           // Royal blue point lights
+  }
+];
+
+// -------------------------------------------------------------
+// Shared geometry builders
+// -------------------------------------------------------------
+function createCtenophoreCapsuleGeometry() {
+  const segsY = 48, segsTheta = 60;
+  const positions = [], uvs = [], indices = [];
+  const halfH = 36.0;
+  const rMid = 25.5;
+  const rPole = 5.2;
+
+  for (let i = 0; i <= segsY; i++) {
+    const v = i / segsY;
+    const y = -halfH + v * (halfH * 2.0);
+    const eta = y / halfH;
+    const barrel = Math.pow(Math.max(0.0, 1.0 - eta * eta), 0.42);
+    const baseR = rPole + (rMid - rPole) * barrel;
+
+    for (let j = 0; j <= segsTheta; j++) {
+      const u = j / segsTheta;
+      const angle = u * TAU;
+      const flute = 1.0 + 0.05 * Math.cos(8.0 * angle);
+      const r = baseR * flute;
+      positions.push(r * Math.cos(angle), y, r * Math.sin(angle));
+      uvs.push(u, v);
+    }
+  }
+
+  for (let i = 0; i < segsY; i++) {
+    for (let j = 0; j < segsTheta; j++) {
+      const a = i * (segsTheta + 1) + j;
+      const b = (i + 1) * (segsTheta + 1) + j;
+      const c = (i + 1) * (segsTheta + 1) + (j + 1);
+      const d = i * (segsTheta + 1) + (j + 1);
+      indices.push(a, b, d);
+      indices.push(b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function createWavyBellGeometry(isTop) {
+  const RADIAL_SEGS = 48;
+  const RING_SEGS = 24;
+  const positions = [], uvs = [], indices = [];
+  const sign = isTop ? 1 : -1;
+  const yBase = sign * 52;
+  const bellHeight = 58;
+  const rIn = 5.2;
+  const rOut = 78.0;
+
+  for (let r = 0; r <= RING_SEGS; r++) {
+    const u = r / RING_SEGS;
+    const baseRadius = rIn + (rOut - rIn) * Math.pow(u, 1.25);
+    const yOffset = bellHeight * Math.pow(u, 1.34);
+
+    for (let i = 0; i <= RADIAL_SEGS; i++) {
+      const v = i / RADIAL_SEGS;
+      const angle = v * TAU;
+      const waveFactor = Math.pow(u, 2.4);
+      const waveR = 5.4 * Math.sin(angle * 16) + 1.8 * Math.sin(angle * 32);
+      const waveY = 3.8 * Math.cos(angle * 16);
+
+      const currentR = Math.max(1.0, baseRadius + waveFactor * waveR);
+      const currentY = yBase + sign * (yOffset + waveFactor * waveY);
+
+      positions.push(currentR * Math.cos(angle), currentY, currentR * Math.sin(angle));
+      uvs.push(u, v);
+    }
+  }
+
+  for (let r = 0; r < RING_SEGS; r++) {
+    for (let i = 0; i < RADIAL_SEGS; i++) {
+      const a = r * (RADIAL_SEGS + 1) + i;
+      const b = (r + 1) * (RADIAL_SEGS + 1) + i;
+      const c = (r + 1) * (RADIAL_SEGS + 1) + (i + 1);
+      const d = r * (RADIAL_SEGS + 1) + (i + 1);
+      if (isTop) {
+        indices.push(a, b, d);
+        indices.push(b, c, d);
+      } else {
+        indices.push(a, d, b);
+        indices.push(b, d, c);
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  geo.userData.basePositions = new Float32Array(positions);
+  return geo;
+}
+
+const specColors = [
+  new THREE.Color(0x7c3aed),
+  new THREE.Color(0x9333ea),
+  new THREE.Color(0x00f0ff),
+  new THREE.Color(0x38bdf8),
+  new THREE.Color(0x10b981),
+  new THREE.Color(0xf59e0b),
+  new THREE.Color(0xec4899)
+];
+function writeSpectrumColor(target, val) {
+  const p = ((val % 1) + 1) % 1;
+  const scaled = p * specColors.length;
+  const idx0 = Math.floor(scaled) % specColors.length;
+  const idx1 = (idx0 + 1) % specColors.length;
+  const f = scaled - Math.floor(scaled);
+  target.copy(specColors[idx0]).lerp(specColors[idx1], f);
+  return target;
+}
+
+// -------------------------------------------------------------
+// Ctenophore Diffraction Iridescence Shader
+// -------------------------------------------------------------
+const ctenophoreShader = {
+  uniforms: {
+    uTime: { value: 0 },
+    uColorBase: { value: new THREE.Color(0x000000) },
+    uColorRim: { value: new THREE.Color(0x000000) },
+    uPulseSpeed: { value: 1.0 },
+    uDiffractionIntensity: { value: 1.0 }
+  },
+  vertexShader: `
+    varying vec3 vNormal;
+    varying vec3 vViewPosition;
+    varying vec3 vWorldPosition;
+    varying vec2 vUv;
+    varying float vY;
+
+    void main() {
+      vUv = uv;
+      vNormal = normalize(normalMatrix * normal);
+      vec4 worldPos = modelMatrix * vec4(position, 1.0);
+      vWorldPosition = worldPos.xyz;
+      vY = position.y;
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      vViewPosition = -mvPosition.xyz;
+      gl_Position = projectionMatrix * mvPosition;
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uColorBase;
+    uniform vec3 uColorRim;
+    uniform float uPulseSpeed;
+    uniform float uDiffractionIntensity;
+
+    varying vec3 vNormal;
+    varying vec3 vViewPosition;
+    varying vec3 vWorldPosition;
+    varying vec2 vUv;
+    varying float vY;
+
+    vec3 spectralRainbow(float t) {
+      t = fract(t);
+      vec3 c;
+      if (t < 0.32) {
+        c = mix(vec3(0.62, 0.08, 1.0), vec3(0.85, 0.22, 1.0), t / 0.32);
+      } else if (t < 0.62) {
+        c = mix(vec3(0.85, 0.22, 1.0), vec3(0.0, 0.98, 1.0), (t - 0.32) / 0.30);
+      } else if (t < 0.80) {
+        c = mix(vec3(0.0, 0.98, 1.0), vec3(1.0, 0.82, 0.15), (t - 0.62) / 0.18);
+      } else {
+        c = mix(vec3(1.0, 0.82, 0.15), vec3(0.98, 0.10, 0.68), (t - 0.80) / 0.20);
+      }
+      return c;
+    }
+
+    void main() {
+      vec3 N = normalize(vNormal);
+      vec3 V = normalize(vViewPosition);
+      float NdotV = abs(dot(N, V));
+
+      float fresnel = pow(clamp(1.0 - NdotV, 0.0, 1.0), 2.0);
+      vec3 baseGel = mix(vec3(0.003, 0.008, 0.02), vec3(0.01, 0.04, 0.10), fresnel);
+
+      float rimPhase = fract(vY * 0.018 + uTime * 0.15 + fresnel * 0.4);
+      vec3 rimRainbow = spectralRainbow(rimPhase);
+      vec3 rimGlow = mix(vec3(0.2, 0.6, 1.0), rimRainbow, 0.6) * pow(fresnel, 2.0) * 2.2;
+
+      float uLong = vUv.x;
+      float combFrac = fract(uLong * 8.0);
+      float distToRib = min(combFrac, 1.0 - combFrac);
+      float ribCore = smoothstep(0.10, 0.015, distToRib);
+      float ribHalo = smoothstep(0.26, 0.04, distToRib);
+
+      float ciliaWave = sin(vY * 4.2 - uTime * 7.5 * uPulseSpeed);
+      float ciliaSteps = pow(clamp(ciliaWave * 0.5 + 0.5, 0.0, 1.0), 2.2);
+
+      float specPhase = fract((vY / 72.0) * 1.5 - uTime * 0.85 * uPulseSpeed + NdotV * 0.35);
+      vec3 combColor = spectralRainbow(specPhase);
+
+      vec3 combLight = combColor * (3.8 + 5.5 * ciliaSteps) * ribCore * uDiffractionIntensity;
+      vec3 combGlow = combColor * ribHalo * 1.8 * (0.8 + 0.4 * ciliaWave);
+
+      float coreDist = length(vec2(vWorldPosition.x, vWorldPosition.z));
+      float corePenetration = exp(-coreDist * 0.10) * (1.0 - fresnel * 0.5);
+      vec3 visceralGlow = vec3(0.88, 0.94, 1.0) * corePenetration * 0.28;
+
+      vec3 finalColor = baseGel + rimGlow + combLight + combGlow + visceralGlow;
+      float alpha = 0.14 + fresnel * 0.55 + ribCore * 0.82 + ribHalo * 0.25;
+      alpha = clamp(alpha, 0.0, 0.96);
+
+      gl_FragColor = vec4(finalColor, alpha);
+    }
+  `
+};
+
+// -------------------------------------------------------------
+// Bell Membrane Fresnel Gradient Shader
+// -------------------------------------------------------------
+const bellGradientShader = {
+  uniforms: {
+    uTime: { value: 0 },
+    uColorBase: { value: new THREE.Color(0x000000) },
+    uColorRim: { value: new THREE.Color(0x000000) },
+    uColorCore: { value: new THREE.Color(0x000000) },
+    uFresnelPower: { value: 2.0 },
+    uWaveAmp: { value: 1.0 }
+  },
+  vertexShader: `
+    varying vec3 vNormal;
+    varying vec3 vViewPosition;
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      vNormal = normalize(normalMatrix * normal);
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      vViewPosition = -mvPosition.xyz;
+      gl_Position = projectionMatrix * mvPosition;
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uColorBase;
+    uniform vec3 uColorRim;
+    uniform vec3 uColorCore;
+    uniform float uFresnelPower;
+    uniform float uWaveAmp;
+    varying vec3 vNormal;
+    varying vec3 vViewPosition;
+    varying vec2 vUv;
+
+    void main() {
+      vec3 N = normalize(vNormal);
+      vec3 V = normalize(vViewPosition);
+      float NdotV = abs(dot(N, V));
+      float fresnel = pow(clamp(1.0 - NdotV, 0.0, 1.0), uFresnelPower);
+
+      float u = vUv.x;
+      float rimRuffle = sin(vUv.y * 3.14159265 * 16.0 - uTime * 3.0) * 0.06 * uWaveAmp;
+      float radialGrad = smoothstep(0.06, 0.94, u + rimRuffle);
+
+      vec3 col = mix(uColorBase, uColorRim, radialGrad * 0.82);
+      col = mix(col, uColorCore, fresnel * 0.35);
+      col += uColorRim * pow(radialGrad, 2.5) * 0.65;
+      col += uColorCore * pow(fresnel, 3.8) * 0.55;
+
+      float alpha = 0.08 + 0.32 * fresnel + 0.45 * radialGrad;
+      alpha = clamp(alpha, 0.0, 0.82);
+
+      gl_FragColor = vec4(col, alpha);
+    }
+  `
+};
+
+// -------------------------------------------------------------
+// GPU-animated glow tube material
+// -------------------------------------------------------------
+function makeGlowTubeMaterial(color, intensity, amp, speed, phase, growth, opacity) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(color) },
+      uIntensity: { value: intensity },
+      uTime: { value: 0 },
+      uAmp: { value: amp },
+      uSpeed: { value: speed },
+      uPhase: { value: phase },
+      uGrowth: { value: growth },
+      uScaleY: { value: 1.0 },
+      uOpacity: { value: opacity }
+    },
+    vertexShader: `
+      uniform float uTime;
+      uniform float uAmp;
+      uniform float uSpeed;
+      uniform float uPhase;
+      uniform float uGrowth;
+      uniform float uScaleY;
+      varying vec3 vNormal;
+      void main() {
+        vec3 p = position;
+        float s = clamp(uv.x, 0.0, 1.0);
+        float grow = pow(s, uGrowth);
+        float w1 = sin(uTime * uSpeed + s * 9.42478 + uPhase);
+        float w2 = cos(uTime * uSpeed * 0.73 + s * 6.28318 + uPhase * 1.7);
+        float w3 = sin(uTime * uSpeed * 0.51 + s * 3.14159 + uPhase * 0.6);
+        p.x += w1 * uAmp * grow;
+        p.z += w2 * uAmp * 0.78 * grow;
+        p.y += w3 * uAmp * 0.30 * grow;
+        p.y *= uScaleY;
+        vNormal = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uIntensity;
+      uniform float uOpacity;
+      varying vec3 vNormal;
+      void main() {
+        float shade = 0.72 + 0.28 * abs(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0)));
+        gl_FragColor = vec4(uColor * uIntensity * shade, uOpacity);
+      }
+    `,
+    transparent: opacity < 0.999,
+    depthWrite: opacity >= 0.999
+  });
+}
+
+// -------------------------------------------------------------
+// Jellyfish Creature Class / Factory
+// -------------------------------------------------------------
+const jellyfishList = [];
+
+function createJellyfish(P, spawnPos, initialHeading) {
+  const root = new THREE.Group();
+  root.scale.setScalar(0.42);
+  root.position.copy(spawnPos);
+  scene.add(root);
+
+  const spineGlowMat = makeGlowTubeMaterial(P.coreLineColor, 2.5, 3.2, 2.2, 0, 0.0, 1.0);
+  const spineSheathMat = makeGlowTubeMaterial(P.membraneRim, 0.75, 3.2, 2.2, 0, 0.0, 0.20);
+
+  const staticGlowMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(P.coreLineColor).multiplyScalar(2.0)
+  });
+
+  // Central spine
+  const stalkGroup = new THREE.Group();
+  root.add(stalkGroup);
+
+  const defaultSpineY = [-52, -42, -32, -21, -10, 0, 10, 21, 32, 42, 52];
+  const spinePoints = defaultSpineY.map(y => new THREE.Vector3(0, y, 0));
+  const spineCurve = new THREE.CatmullRomCurve3(spinePoints);
+
+  const spineMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(spineCurve, 40, 2.0, 8, false),
+    spineGlowMat
+  );
+  stalkGroup.add(spineMesh);
+
+  const sheathMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(spineCurve, 32, 4.8, 10, false),
+    spineSheathMat
+  );
+  stalkGroup.add(sheathMesh);
+
+  const archStruts = [];
+  for (let i = 0; i < 4; i++) {
+    const angle = (i / 4) * TAU;
+    const pts = [];
+    const segments = 14;
+    for (let j = 0; j <= segments; j++) {
+      const v = j / segments;
+      const y = -52 + v * 104;
+      const bowRadius = 5.2 + 23.5 * Math.sin(v * Math.PI);
+      pts.push(new THREE.Vector3(Math.cos(angle) * bowRadius, y, Math.sin(angle) * bowRadius));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.45, 6, false), staticGlowMat);
+    stalkGroup.add(mesh);
+    archStruts.push({ mesh, angle });
+  }
+
+  const spineNodes = new THREE.Group();
+  stalkGroup.add(spineNodes);
+  [-36, -18, 18, 36].forEach(y => {
+    const torus = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.42, 8, 24), staticGlowMat);
+    torus.rotation.x = Math.PI / 2;
+    torus.position.y = y;
+    spineNodes.add(torus);
+
+    for (let a = 0; a < 4; a++) {
+      const ang = a * (Math.PI / 2);
+      const bead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.85, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      bead.position.set(Math.cos(ang) * 6.2, y, Math.sin(ang) * 6.2);
+      spineNodes.add(bead);
+    }
+  });
+
+  // Ctenophore core (Diffraction Bio-Chamber)
+  const centerFlower = new THREE.Group();
+  root.add(centerFlower);
+
+  const nucleusCore = new THREE.Mesh(
+    new THREE.SphereGeometry(4.5, 20, 16),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: new THREE.Color(P.membraneCore),
+      emissiveIntensity: 0.7,
+      roughness: 0.35
+    })
+  );
+  nucleusCore.scale.set(1.0, 1.45, 1.0);
+
+  const nucleusShell = new THREE.Mesh(
+    new THREE.SphereGeometry(8.2, 24, 18),
+    new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(P.primaryGlow),
+      emissive: new THREE.Color(P.secondaryGlow),
+      emissiveIntensity: 0.75,
+      roughness: 0.25,
+      transmission: 0.90,
+      thickness: 1.0,
+      transparent: true,
+      opacity: 0.85,
+      clearcoat: 1.0
+    })
+  );
+  nucleusShell.scale.set(1.0, 1.35, 1.0);
+  centerFlower.add(nucleusCore, nucleusShell);
+
+  const bioLightCenter = new THREE.PointLight(P.beadLight, 45, 380, 2.0);
+  centerFlower.add(bioLightCenter);
+
+  const ctenophoreMembraneMat = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.clone(ctenophoreShader.uniforms),
+    vertexShader: ctenophoreShader.vertexShader,
+    fragmentShader: ctenophoreShader.fragmentShader,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.NormalBlending
+  });
+  ctenophoreMembraneMat.uniforms.uColorBase.value.set(P.membraneBase);
+  ctenophoreMembraneMat.uniforms.uColorRim.value.set(P.membraneRim);
+
+  const ctenophoreCapsuleMesh = new THREE.Mesh(createCtenophoreCapsuleGeometry(), ctenophoreMembraneMat);
+  centerFlower.add(ctenophoreCapsuleMesh);
+
+  const ctenoRibGroup = new THREE.Group();
+  centerFlower.add(ctenoRibGroup);
+
+  const ctenoRibs = [];
+  const ctenoBeads = [];
+
+  for (let r = 0; r < 8; r++) {
+    const angle = (r / 8) * TAU;
+    const pts = [];
+    const segments = 24;
+    const halfH = 36.0;
+    const rMid = 25.5;
+    const rPole = 5.2;
+
+    for (let s = 0; s <= segments; s++) {
+      const v = s / segments;
+      const y = -halfH + v * (halfH * 2.0);
+      const eta = y / halfH;
+      const barrel = Math.pow(Math.max(0.0, 1.0 - eta * eta), 0.42);
+      const baseR = rPole + (rMid - rPole) * barrel;
+      const flute = 1.0 + 0.05 * Math.cos(8.0 * angle);
+      const radius = baseR * flute + 0.35;
+      pts.push(new THREE.Vector3(radius * Math.cos(angle), y, radius * Math.sin(angle)));
+    }
+
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const ribMat = new THREE.MeshStandardMaterial({
+      color: P.primaryGlow,
+      emissive: P.secondaryGlow,
+      emissiveIntensity: 2.6,
+      roughness: 0.2
+    });
+    const ribMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.48, 6, false), ribMat);
+    ctenoRibGroup.add(ribMesh);
+    ctenoRibs.push({ mesh: ribMesh, curve, angle, points: pts, mat: ribMat });
+
+    const BEADS_COUNT = 12;
+    for (let b = 1; b < BEADS_COUNT; b++) {
+      const u = b / BEADS_COUNT;
+      const pt = curve.getPointAt(u);
+      const beadMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: new THREE.Color(P.primaryGlow),
+        emissiveIntensity: 3.5,
+        roughness: 0.1
+      });
+      const bead = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 0.95), beadMat);
+      bead.position.copy(pt);
+      bead.lookAt(new THREE.Vector3(0, pt.y, 0));
+      ctenoRibGroup.add(bead);
+      ctenoBeads.push({ mesh: bead, mat: beadMat, u, ribIndex: r, baseY: pt.y });
+    }
+  }
+
+  const radialCanalGroup = new THREE.Group();
+  centerFlower.add(radialCanalGroup);
+
+  const canalMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(P.coreLineColor),
+    emissive: new THREE.Color(P.coreLineEmissive),
+    emissiveIntensity: 1.4,
+    roughness: 0.25
+  });
+
+  for (let r = 0; r < 8; r++) {
+    const angle = (r / 8) * TAU;
+    const canalCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(Math.cos(angle) * 12.0, 0, Math.sin(angle) * 12.0),
+      new THREE.Vector3(Math.cos(angle) * 25.5, 0, Math.sin(angle) * 25.5)
+    ]);
+    const canalMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(canalCurve, 12, 0.32, 6, false),
+      canalMat
+    );
+    radialCanalGroup.add(canalMesh);
+  }
+
+  const CTENO_SILK_SEGS = 22;
+  const ctenoSilkStartY = -36.0;
+  const ctenoSilkPts = [];
+  for (let j = 0; j <= CTENO_SILK_SEGS; j++) {
+    ctenoSilkPts.push(new THREE.Vector3(0, ctenoSilkStartY - j * 5.8, 0));
+  }
+  const ctenoSilkCurve = new THREE.CatmullRomCurve3(ctenoSilkPts);
+  const ctenoSilkMat = makeGlowTubeMaterial(P.coreLineColor, 2.6, 14, 2.5, 0, 1.4, 1.0);
+  const ctenoSilkMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(ctenoSilkCurve, 48, 0.48, 6, false),
+    ctenoSilkMat
+  );
+  centerFlower.add(ctenoSilkMesh);
+
+  const ctenoSilkTipBead = new THREE.Mesh(
+    new THREE.SphereGeometry(1.5, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+  centerFlower.add(ctenoSilkTipBead);
+
+  // -------------------------------------------------------------
+  // Helical Biomechanical Stridulator Organ (螺旋摩擦共振發聲器官)
+  // (Derived from user anatomical concept sketch IMG_2815.jpg:
+  //  Central chamber houses a helical spiral structure, along which an
+  //  Adam's apple-like nodule [跑動的發聲點] travels, generating friction resonance)
+  // -------------------------------------------------------------
+  const helicalOrganGroup = new THREE.Group();
+  centerFlower.add(helicalOrganGroup);
+
+  const HELIX_TURNS = 9.5;
+  const HELIX_HEIGHT = 50.0;
+  const HELIX_RADIUS = 11.2;
+  const HELIX_STEPS = 180;
+  const helixPts = [];
+  for (let i = 0; i <= HELIX_STEPS; i++) {
+    const fraction = i / HELIX_STEPS;
+    const y = -HELIX_HEIGHT * 0.5 + fraction * HELIX_HEIGHT;
+    const theta = fraction * HELIX_TURNS * TAU;
+    helixPts.push(new THREE.Vector3(
+      Math.cos(theta) * HELIX_RADIUS,
+      y,
+      Math.sin(theta) * HELIX_RADIUS
+    ));
+  }
+  const helixCurve = new THREE.CatmullRomCurve3(helixPts);
+  const helixGeo = new THREE.TubeGeometry(helixCurve, 140, 0.56, 8, false);
+  const helixMat = new THREE.MeshStandardMaterial({
+    color: 0x9de8ff,
+    emissive: new THREE.Color(P.primaryGlow),
+    emissiveIntensity: 1.9,
+    roughness: 0.22,
+    metalness: 0.45
+  });
+  const helixMesh = new THREE.Mesh(helixGeo, helixMat);
+  helicalOrganGroup.add(helixMesh);
+
+  // Moving "Adam's Apple" Vocal Nodule (像喉結的發聲球體 / 跑動的發聲點)
+  const noduleGroup = new THREE.Group();
+  helicalOrganGroup.add(noduleGroup);
+
+  // Dense dark mineralized inner core (matches the dark moving sound point in IMG_2815.jpg)
+  const noduleCoreGeo = new THREE.SphereGeometry(1.75, 16, 14);
+  noduleCoreGeo.scale(1.18, 0.92, 1.18);
+  const noduleCoreMat = new THREE.MeshStandardMaterial({
+    color: 0x0b1220,
+    emissive: new THREE.Color(P.secondaryGlow),
+    emissiveIntensity: 0.35,
+    roughness: 0.25,
+    metalness: 0.65
+  });
+  const noduleCoreMesh = new THREE.Mesh(noduleCoreGeo, noduleCoreMat);
+  noduleGroup.add(noduleCoreMesh);
+
+  // Translucent bioluminescent cartilaginous larynx shell around the core
+  const noduleGeo = new THREE.SphereGeometry(2.85, 20, 16);
+  noduleGeo.scale(1.22, 0.94, 1.22); // Adam's apple-shaped contour
+  const noduleMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    emissive: new THREE.Color(P.beadLight),
+    emissiveIntensity: 2.4,
+    roughness: 0.12,
+    transmission: 0.72,
+    thickness: 1.6,
+    transparent: true,
+    opacity: 0.9,
+    clearcoat: 1.0
+  });
+  const noduleMesh = new THREE.Mesh(noduleGeo, noduleMat);
+  noduleGroup.add(noduleMesh);
+
+  // Acoustic friction collar / ring hugging the spiral coil
+  const frictionRingGeo = new THREE.TorusGeometry(3.3, 0.42, 8, 24);
+  const frictionRingMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(P.beadLight),
+    transparent: true,
+    opacity: 0.85
+  });
+  const frictionRing = new THREE.Mesh(frictionRingGeo, frictionRingMat);
+  frictionRing.rotation.x = Math.PI / 2;
+  noduleGroup.add(frictionRing);
+
+  // Vocal Nodule Point Light
+  const noduleLight = new THREE.PointLight(P.beadLight, 16, 140, 2.0);
+  noduleGroup.add(noduleLight);
+
+  // Bell membranes
+  const bellGradientMat = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.clone(bellGradientShader.uniforms),
+    vertexShader: bellGradientShader.vertexShader,
+    fragmentShader: bellGradientShader.fragmentShader,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.NormalBlending
+  });
+  bellGradientMat.uniforms.uColorBase.value.set(P.membraneBase);
+  bellGradientMat.uniforms.uColorRim.value.set(P.membraneRim);
+  bellGradientMat.uniforms.uColorCore.value.set(P.membraneCore);
+
+  const beadOuterMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(P.membraneCore),
+    emissive: new THREE.Color(P.beadEmissive),
+    emissiveIntensity: 3.6,
+    roughness: 0.08,
+    transmission: 0.35,
+    clearcoat: 1.0
+  });
+  const beadCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+  const BEADS_PER_BELL = 20;
+  const NUM_RIBS = 8;
+
+  function buildBellAssembly(isTop) {
+    const bellGroup = new THREE.Group();
+    const sign = isTop ? 1 : -1;
+
+    const membraneGeo = createWavyBellGeometry(isTop);
+    const membraneMesh = new THREE.Mesh(membraneGeo, bellGradientMat);
+    bellGroup.add(membraneMesh);
+
+    const ribsGroup = new THREE.Group();
+    bellGroup.add(ribsGroup);
+    const ribList = [];
+
+    for (let k = 0; k < NUM_RIBS; k++) {
+      const angle = (k / NUM_RIBS) * TAU;
+      const pts = [];
+      const RIB_SEGS = 12;
+      for (let j = 0; j <= RIB_SEGS; j++) {
+        const u = j / RIB_SEGS;
+        const baseR = 5.2 + (78.0 - 5.2) * Math.pow(u, 1.25);
+        const waveFactor = Math.pow(u, 2.4);
+        const waveR = 5.4 * Math.sin(angle * 16) + 1.8 * Math.sin(angle * 32);
+        const waveY = 3.8 * Math.cos(angle * 16);
+        const yOffset = 58.0 * Math.pow(u, 1.34);
+        const r = Math.max(1.0, baseR + waveFactor * waveR);
+        const y = sign * 52 + sign * (yOffset + waveFactor * waveY);
+        pts.push(new THREE.Vector3(r * Math.cos(angle), y, r * Math.sin(angle)));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const ribMat = makeGlowTubeMaterial(P.coreLineColor, 2.2, 2.4, 3.0, angle, 1.25, 1.0);
+      const ribMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 32, 0.35, 6, false),
+        ribMat
+      );
+      ribsGroup.add(ribMesh);
+      ribList.push({ mesh: ribMesh, mat: ribMat, baseAngle: angle });
+    }
+
+    const beadsGroup = new THREE.Group();
+    bellGroup.add(beadsGroup);
+    const beadsData = [];
+
+    for (let b = 0; b < BEADS_PER_BELL; b++) {
+      const angle = (b / BEADS_PER_BELL) * TAU;
+      const baseR = 78.0;
+      const waveR = 5.4 * Math.sin(angle * 16) + 1.8 * Math.sin(angle * 32);
+      const waveY = 3.8 * Math.cos(angle * 16);
+      const r = baseR + waveR;
+      const y = sign * 52 + sign * (58.0 + waveY);
+      const pos = new THREE.Vector3(r * Math.cos(angle), y, r * Math.sin(angle));
+
+      const beadContainer = new THREE.Group();
+      beadContainer.position.copy(pos);
+
+      const outerSphere = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 12), beadOuterMat);
+      const innerSpark = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 8), beadCoreMat);
+      beadContainer.add(outerSphere, innerSpark);
+
+      beadsGroup.add(beadContainer);
+      beadsData.push({ container: beadContainer, angle, basePos: pos.clone() });
+    }
+
+    const rimLight = new THREE.PointLight(P.beadLight, 48, 340, 2);
+    rimLight.position.set(0, sign * 85, 0);
+    bellGroup.add(rimLight);
+
+    return { group: bellGroup, membraneMesh, membraneGeo, ribList, beadsGroup, beadsData, rimLight, isTop };
+  }
+
+  const upperBell = buildBellAssembly(true);
+  const lowerBell = buildBellAssembly(false);
+  root.add(upperBell.group);
+  root.add(lowerBell.group);
+
+  // Tentacles
+  const tentacleTipMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const tentacles = [];
+  const TENTACLE_SEGS = 16;
+  const TENTACLE_LENGTH = 118.0;
+
+  function createTentacles(isTop) {
+    const sign = isTop ? 1 : -1;
+    const tGroup = new THREE.Group();
+    root.add(tGroup);
+
+    for (let m = 0; m < 4; m++) {
+      const baseAngle = m * (Math.PI / 2) + Math.PI / 4;
+      const startY = sign * 52.0;
+      const startR = 8.5;
+      const points = [];
+
+      for (let j = 0; j <= TENTACLE_SEGS; j++) {
+        const s = j / TENTACLE_SEGS;
+        const r = startR + Math.sin(s * Math.PI * 0.5) * 48.0 + s * 26.0;
+        const y = startY + sign * (s * TENTACLE_LENGTH);
+        points.push(new THREE.Vector3(r * Math.cos(baseAngle), y, r * Math.sin(baseAngle)));
+      }
+
+      const curve = new THREE.CatmullRomCurve3(points);
+      const mat = makeGlowTubeMaterial(P.tentacleColor, 2.2, 14, 2.8, baseAngle, 1.35, 0.94);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.75, 6, false), mat);
+      tGroup.add(mesh);
+
+      const tipPearl = new THREE.Mesh(new THREE.SphereGeometry(1.3, 8, 8), tentacleTipMat);
+      tipPearl.position.copy(points[TENTACLE_SEGS]);
+      tGroup.add(tipPearl);
+
+      tentacles.push({ mesh, mat, tipPearl, isTop, sign, baseAngle, startY, startR, points });
+    }
+  }
+
+  createTentacles(true);
+  createTentacles(false);
+
+  // -------------------------------------------------------------
+  // Dynamic Kinematics & Autonomous Movement State
+  // -------------------------------------------------------------
+  const state = {
+    pos: spawnPos.clone(),
+    vel: initialHeading.clone().multiplyScalar(0.7),
+    headingAngle: Math.atan2(initialHeading.x, initialHeading.z),
+    pitchAngle: 0,
+    time: Math.random() * 20,
+    seed: Math.random() * 100,
+    pulseCycle: Math.random() * TAU,
+    burstTime: 0,
+    burstEnergy: 0,
+    waveAmplitude: 1.0,
+    expandUpper: 1.0,
+    expandLower: 1.0,
+    spineBreathingScale: 1.0,
+    glowIntensity: 240,
+    foodTarget: null,
+    // New Role & Interactive States
+    mode: 'swim', // 'swim' | 'ambush' | 'clamp'
+    ambushPos: new THREE.Vector3(),
+    ambushNormal: new THREE.Vector3(0, 0, 1),
+    ambushProgress: 0,
+    ambushFlattenProgress: 0,
+    clampTimer: 0,
+    clampDuration: 0.65,
+    isPiloted: false,
+    inputKeys: { forward: 0, turn: 0, pitch: 0 },
+    pitchHoldTime: 0,
+    disturbedTime: 0,
+    breedCooldown: THREE.MathUtils.randFloat(5.0, 15.0),
+    // Companion AI: non-piloted jellyfish orbit, listen and answer the piloted one
+    aiOrbitPhase: Math.random() * TAU,
+    aiResponseTimer: 0,
+    aiVocalCooldown: THREE.MathUtils.randFloat(0.5, 2.0),
+    // Helical Stridulation Sound Organ State (IMG_2815.jpg)
+    vocalHelixPhase: Math.random() * TAU,
+    vocalHelixProgress: 0.5,
+    vocalFrictionSpeed: 0.3,
+    vocalFrictionIntensity: 0.3,
+    vocalRidgePhase: 0.0,
+    vocalTurnCount: HELIX_TURNS,
+    vocalClampSpike: 0.0,
+    vocalSonarExcite: 0.0
+  };
+
+  const desired = new THREE.Vector3();
+  const forwardVec = new THREE.Vector3();
+  const feedDir = new THREE.Vector3();
+  const targetQuat = new THREE.Quaternion();
+
+  function update(dt) {
+    state.time += dt;
+    const t = state.time;
+    const s = state.seed;
+
+    // Burst decay and smooth energy transition
+    if (state.burstTime > 0) {
+      state.burstTime = Math.max(0, state.burstTime - dt);
+    }
+    const targetEnergy = state.burstTime > 0 ? 1 : 0;
+    const easeRate = targetEnergy > state.burstEnergy ? 5.0 : 1.0;
+    state.burstEnergy += (targetEnergy - state.burstEnergy) * (1 - Math.exp(-easeRate * dt));
+
+    const burstK = state.burstEnergy;
+
+    // Handle Predatory Clamp State
+    if (state.mode === 'clamp') {
+      state.clampTimer += dt;
+      if (state.clampTimer >= state.clampDuration) {
+        state.mode = 'swim';
+        state.clampTimer = 0;
+      }
+    }
+
+    // Handle Ambush State: attached to wall, zero propulsion, stealth breathing
+    if (state.mode === 'ambush') {
+      state.ambushProgress = Math.min(1.0, state.ambushProgress + dt * 3.0);
+      state.ambushFlattenProgress = Math.min(1.0, state.ambushFlattenProgress + dt * 3.8);
+      state.pos.lerp(state.ambushPos, 0.20);
+      state.vel.set(0, 0, 0);
+
+      // Slower stealth respiratory pulse
+      state.pulseCycle += dt * 0.45;
+    } else {
+      state.ambushFlattenProgress = Math.max(0.0, state.ambushFlattenProgress - dt * 3.8);
+    }
+
+    // Normal Swim / Piloting propulsion
+    const pulseSpeed = (state.isPiloted ? 1.4 : 1.1) + burstK * 2.6;
+    state.pulseCycle += dt * pulseSpeed;
+    const strokePhase = Math.sin(state.pulseCycle);
+    const impulse = Math.max(0, -strokePhase); // contraction impulse
+
+    // If player is actively piloting this jellyfish
+    if (state.isPiloted) {
+      // Direct, gamepad-like steering: faster yaw, held pitch, no sluggish auto-centering
+      state.headingAngle += state.inputKeys.turn * dt * 3.6;
+      if (Math.abs(state.inputKeys.pitch) > 0.01) {
+        state.pitchAngle = THREE.MathUtils.clamp(
+          state.pitchAngle + state.inputKeys.pitch * dt * 2.8,
+          -1.2, 1.2
+        );
+        state.pitchHoldTime = 0.45;
+      } else if (state.pitchHoldTime <= 0) {
+        state.pitchAngle *= Math.exp(-1.8 * dt);
+      }
+      state.pitchHoldTime = Math.max(0, state.pitchHoldTime - dt);
+
+      const fwdX = Math.sin(state.headingAngle) * Math.cos(state.pitchAngle);
+      const fwdY = Math.sin(state.pitchAngle);
+      const fwdZ = Math.cos(state.headingAngle) * Math.cos(state.pitchAngle);
+      desired.set(fwdX, fwdY, fwdZ);
+    } else {
+      // Autonomous 3D fluid wander field
+      const wx = Math.sin(t * 0.22 + s) * 0.65
+               + Math.sin(t * 0.11 + s * 1.7) * 0.35
+               + Math.sin(t * 0.43 + s * 2.8) * 0.20;
+      const wy = Math.sin(t * 0.16 + s * 0.7) * 0.45
+               + Math.sin(t * 0.08 + s * 1.9) * 0.25;
+      const wz = Math.cos(t * 0.19 + s * 1.3) * 0.65
+               + Math.cos(t * 0.12 + s * 2.5) * 0.35
+               + Math.cos(t * 0.38 + s * 3.1) * 0.20;
+
+      desired.set(wx, wy, wz);
+
+      // Companion AI: orbit the piloted jellyfish, listen to its voice, and answer back
+      const pilotIndex = (typeof controlledJellyIndex === 'number') ? controlledJellyIndex : -1;
+      if (pilotIndex >= 0 && jellyfishList[pilotIndex] && jellyfishList[pilotIndex].state !== state) {
+        const pilot = jellyfishList[pilotIndex];
+        state.aiVocalCooldown = Math.max(0, state.aiVocalCooldown - dt);
+        const toPilot = new THREE.Vector3().subVectors(pilot.state.pos, state.pos);
+        const distToPilot = toPilot.length();
+        if (distToPilot > 0.001 && distToPilot < 360) {
+          const affinity = 1.0 - THREE.MathUtils.smoothstep(distToPilot, 100, 360);
+          state.aiResponseTimer = Math.max(state.aiResponseTimer, 0.7 + affinity * 1.4);
+
+          // Hold a graceful orbital distance instead of crowding the player
+          const orbitAngle = state.aiOrbitPhase + t * 0.32;
+          const orbitRadius = 150 + Math.sin(t * 0.5 + state.seed) * 42;
+          const orbitTarget = new THREE.Vector3(
+            pilot.state.pos.x + Math.cos(orbitAngle) * orbitRadius,
+            pilot.state.pos.y + Math.sin(t * 0.42 + state.seed) * 52,
+            pilot.state.pos.z + Math.sin(orbitAngle) * orbitRadius
+          );
+          const orbitSteer = orbitTarget.sub(state.pos).normalize();
+          desired.lerp(orbitSteer, affinity * 0.58);
+
+          // Call-and-response: the companions vocalize when the piloted one is excited
+          const pilotExcited = pilot.state.vocalSonarExcite > 0.35
+            || pilot.state.vocalClampSpike > 0.35
+            || pilot.state.burstEnergy > 0.42;
+          if (pilotExcited && state.aiVocalCooldown <= 0) {
+            state.vocalSonarExcite = Math.max(state.vocalSonarExcite, 0.85);
+            state.disturbedTime = Math.max(state.disturbedTime, 3.0);
+            state.aiResponseTimer = Math.max(state.aiResponseTimer, 2.6);
+            state.aiVocalCooldown = THREE.MathUtils.randFloat(1.6, 3.4);
+          }
+          if (state.aiResponseTimer > 0) {
+            state.vocalSonarExcite = Math.max(state.vocalSonarExcite, 0.16);
+          }
+        }
+        state.aiResponseTimer = Math.max(0, state.aiResponseTimer - dt);
+      }
+    }
+
+    // Soft boundary steering: natural curve back to cave center
+    const rXZ = Math.hypot(state.pos.x, state.pos.z);
+    if (rXZ > BOUNDS_XZ * SOFT_BOUNDARY_FACTOR) {
+      const edgeFactor = THREE.MathUtils.smoothstep(rXZ, BOUNDS_XZ * SOFT_BOUNDARY_FACTOR, BOUNDS_XZ * 1.0);
+      desired.x = THREE.MathUtils.lerp(desired.x, -state.pos.x / rXZ * 1.6, edgeFactor);
+      desired.z = THREE.MathUtils.lerp(desired.z, -state.pos.z / rXZ * 1.6, edgeFactor);
+    }
+
+    const absY = Math.abs(state.pos.y);
+    if (absY > BOUNDS_Y * SOFT_BOUNDARY_FACTOR) {
+      const edgeY = THREE.MathUtils.smoothstep(absY, BOUNDS_Y * SOFT_BOUNDARY_FACTOR, BOUNDS_Y * 1.0);
+      const signY = state.pos.y >= 0 ? 1 : -1;
+      desired.y = THREE.MathUtils.lerp(desired.y, -signY * 1.4, edgeY);
+    }
+
+    // Creature separation avoidance
+    jellyfishList.forEach(other => {
+      if (other.state === state) return;
+      const d = state.pos.clone().sub(other.state.pos);
+      const dist = d.length();
+      if (dist > 0.001 && dist < MIN_SEPARATION) {
+        const repulse = (1.0 - dist / MIN_SEPARATION) * 1.3;
+        desired.add(d.normalize().multiplyScalar(repulse));
+      }
+    });
+
+    let feeding = false;
+    const food = state.foodTarget;
+    if (food && food.alive) {
+      feedDir.subVectors(food.pos, state.pos);
+      const feedDist = feedDir.length();
+      if (feedDist < 12) {
+        consumeFood(food);
+        state.foodTarget = null;
+        state.burstTime = Math.max(state.burstTime, 0.9);
+      } else {
+        feedDir.normalize();
+        desired.lerp(feedDir, 0.92);
+        feeding = true;
+      }
+    } else if (food) {
+      state.foodTarget = null;
+    }
+
+    if (desired.lengthSq() < 1e-5) desired.set(0, 0.2, 1);
+    desired.normalize();
+
+    // Seasonal dormancy & disturbance tracking
+    state.disturbedTime = Math.max(0, state.disturbedTime - dt);
+    const isAwake = (state.isPiloted || state.disturbedTime > 0 || state.aiResponseTimer > 0);
+    const dormantK = (typeof SEASON !== 'undefined' ? SEASON.dormancyFactor : 0.0) * (isAwake ? 0.0 : 1.0);
+
+    // Speed calculation: pilot thrust is now actually applied (W accelerates, S brakes, idle glides)
+    const dormantSpeedFactor = (1.0 - 0.72 * dormantK);
+    let cruiseSpeed;
+    if (state.isPiloted) {
+      const thrust = state.inputKeys.forward;
+      cruiseSpeed = thrust > 0.1 ? 1.35 : thrust < -0.1 ? 0.30 : 0.55;
+      cruiseSpeed += impulse * 0.22;
+    } else {
+      cruiseSpeed = (0.65 + 0.25 * Math.sin(t * 0.3 + s)) * (1.0 + impulse * 0.5);
+    }
+    const targetSpeed = (cruiseSpeed + (3.8 - cruiseSpeed) * burstK) * (feeding ? 1.45 : 1.0) * dormantSpeedFactor;
+    desired.multiplyScalar(targetSpeed);
+
+    // Apply fluid viscosity damping and steer force
+    const steerSmoothing = 1 - Math.exp(-(state.isPiloted ? 5.2 : 2.2) * dt);
+    state.vel.lerp(desired, steerSmoothing);
+
+    const maxSpeed = (state.isPiloted ? 2.4 : 1.3) + 3.2 * burstK;
+    if (state.vel.length() > maxSpeed) state.vel.setLength(maxSpeed);
+
+    // Update position
+    state.pos.addScaledVector(state.vel, dt * 75);
+
+    // In Winter dormancy when undisturbed, creature gently drifts toward bottom substrate (-170)
+    if (dormantK > 0.05 && state.mode === 'swim') {
+      const restY = -170.0 + Math.sin(t * 0.12 + s) * 16.0;
+      state.pos.y = THREE.MathUtils.lerp(state.pos.y, restY, dormantK * 0.04);
+    }
+
+    // Hard boundary safety clamp with seasonal water level clamping
+    const maxR = (state.mode === 'ambush') ? BOUNDS_XZ * 1.12 : BOUNDS_XZ * 1.05;
+    const curR = Math.hypot(state.pos.x, state.pos.z);
+    if (curR > maxR) {
+      state.pos.x *= maxR / curR;
+      state.pos.z *= maxR / curR;
+    }
+    const maxWaterY = (typeof SEASON !== 'undefined') ? (SEASON.waterSurfaceY - 26.0) : (BOUNDS_Y * 1.05);
+    state.pos.y = THREE.MathUtils.clamp(state.pos.y, -BOUNDS_Y * 1.05, maxWaterY);
+
+    // Locomotion expansion and breathing
+    state.expandUpper = THREE.MathUtils.mapLinear(Math.sin(state.pulseCycle), -1, 1, 0.88, 1.18 + burstK * 0.12);
+    state.expandLower = THREE.MathUtils.mapLinear(Math.cos(state.pulseCycle), -1, 1, 0.88, 1.18 + burstK * 0.12);
+    state.spineBreathingScale = THREE.MathUtils.mapLinear(Math.sin(state.pulseCycle * 1.5), -1, 1, 0.94, 1.06);
+    state.waveAmplitude = 0.95 + burstK * 0.9;
+    state.glowIntensity = THREE.MathUtils.mapLinear(Math.sin(t * 2.2), -1, 1, 220, 270) + burstK * 120;
+  }
+
+  function animate(t, dt) {
+    root.position.copy(state.pos);
+
+    // Handle Ambush Orientation: lower bell attached to wall, upper bell facing out
+    if (state.mode === 'ambush') {
+      const targetAmbushQuat = new THREE.Quaternion().setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        state.ambushNormal
+      );
+      // Gentle current sway while clinging
+      const swayPitch = Math.sin(t * 1.1 + state.seed) * 0.05;
+      const swayYaw = Math.cos(t * 0.85 + state.seed) * 0.04;
+      const swayQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(swayPitch, swayYaw, 0));
+      targetAmbushQuat.multiply(swayQuat);
+      root.quaternion.slerp(targetAmbushQuat, 0.15);
+
+      state.waveAmplitude = 0.35;
+      state.glowIntensity = THREE.MathUtils.lerp(240, 115, state.ambushFlattenProgress); // stealth dimming
+    }
+
+    // Handle Predatory Clamp hydraulic crushing animation
+    if (state.mode === 'clamp') {
+      const clampProgress = state.clampTimer / state.clampDuration;
+      // Rapid snap shut then release
+      const clampSnap = Math.sin(clampProgress * Math.PI);
+      state.expandUpper = 1.0 - 0.75 * clampSnap;
+      state.expandLower = 1.0 - 0.75 * clampSnap;
+      state.glowIntensity = 240 + 320 * clampSnap; // flare
+    } else {
+      state.glowIntensity = 240;
+    }
+
+    // Organic 3D orientation alignment:
+    // Creature aligns along movement direction in full 3D (pitch, yaw, roll)
+    const speed = state.vel.length();
+    forwardVec.copy(state.vel);
+    if (forwardVec.lengthSq() > 1e-5) forwardVec.normalize();
+    else forwardVec.set(0, 1, 0);
+
+    const burstK = state.burstEnergy;
+    // Smooth continuous vertical buoyancy bias (tanh prevents discontinuous step at forwardVec.y == 0)
+    const buoyancyBias = THREE.MathUtils.clamp(1.0 - speed * 0.8, 0.0, 0.55) * (1.0 - burstK);
+    const smoothBiasY = Math.tanh(forwardVec.y * 3.2) * 0.32 * buoyancyBias;
+    const swimDir = new THREE.Vector3(forwardVec.x, forwardVec.y + smoothBiasY, forwardVec.z);
+    if (swimDir.lengthSq() > 1e-5) swimDir.normalize();
+    else swimDir.set(0, 1, 0);
+
+    // Singularity-free continuous orthonormal basis (never flips 180° when diving down)
+    const fwd = swimDir.clone().normalize();
+    let up = new THREE.Vector3(0, 0, -1);
+    if (Math.abs(fwd.y) < 0.94) {
+      up.set(0, 1, 0);
+    }
+    const right = new THREE.Vector3().crossVectors(fwd, up).normalize();
+    up.crossVectors(right, fwd).normalize();
+    const rotM = new THREE.Matrix4().makeBasis(right, fwd, up);
+    targetQuat.setFromRotationMatrix(rotM);
+
+    // Subtle natural aquatic wobble
+    const wobblePitch = Math.sin(t * 0.9 + state.seed) * (0.05 + 0.03 * burstK);
+    const wobbleRoll = Math.cos(t * 0.75 + state.seed * 1.3) * (0.05 + 0.03 * burstK);
+    const wobbleYaw = Math.sin(t * 0.35 + state.seed * 2.1) * 0.08;
+    const wobbleQuat = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(wobblePitch, wobbleYaw, wobbleRoll, 'YXZ')
+    );
+    targetQuat.multiply(wobbleQuat);
+
+    root.quaternion.slerp(targetQuat, 1.0 - Math.exp(-4.2 * dt));
+
+    const breathY = state.spineBreathingScale;
+    const spineAmp = 3.2 * (0.78 + 0.4 * state.waveAmplitude);
+
+    spineGlowMat.uniforms.uTime.value = t;
+    spineGlowMat.uniforms.uScaleY.value = breathY;
+    spineGlowMat.uniforms.uAmp.value = spineAmp;
+
+    spineSheathMat.uniforms.uTime.value = t;
+    spineSheathMat.uniforms.uScaleY.value = breathY;
+    spineSheathMat.uniforms.uAmp.value = spineAmp;
+
+    archStruts.forEach(strut => {
+      const bowFactor = 1.0 + (1.2 - breathY) * 1.5;
+      strut.mesh.scale.set(bowFactor, breathY, bowFactor);
+    });
+
+    spineNodes.scale.set(1.0, breathY, 1.0);
+
+    const flattenK = state.ambushFlattenProgress;
+
+    // Lower bell contacting wall:
+    // When flattenK -> 1.0, compress Y-scale down to flattenRatio (0.18) and expand radial XZ out to flattenSpread (1.55)
+    const normalLowerScaleY = 1.0 / Math.sqrt(state.expandLower);
+    const lowerScaleY = THREE.MathUtils.lerp(normalLowerScaleY, debugParams.flattenRatio, flattenK);
+    const lowerScaleXZ = THREE.MathUtils.lerp(state.expandLower, debugParams.flattenSpread, flattenK);
+    lowerBell.group.scale.set(lowerScaleXZ, lowerScaleY, lowerScaleXZ);
+    const normalLowerPosY = -52 * breathY + 52;
+    lowerBell.group.position.y = THREE.MathUtils.lerp(normalLowerPosY, 8.0, flattenK);
+
+    // Upper bell buoyant in open cavern water:
+    const normalUpperScaleY = 1.0 / Math.sqrt(state.expandUpper);
+    const upperScaleY = THREE.MathUtils.lerp(normalUpperScaleY, 0.85, flattenK);
+    const upperScaleXZ = THREE.MathUtils.lerp(state.expandUpper, 0.95, flattenK);
+    upperBell.group.scale.set(upperScaleXZ, upperScaleY, upperScaleXZ);
+    upperBell.group.position.y = 52 * breathY - 52;
+
+    const waveTime = t * 3.0;
+    [upperBell, lowerBell].forEach(bell => {
+      const posAttr = bell.membraneGeo.attributes.position;
+      const basePos = bell.membraneGeo.userData.basePositions;
+      const count = posAttr.count;
+
+      for (let i = 0; i < count; i++) {
+        const u = bell.membraneGeo.attributes.uv.getX(i);
+        const v = bell.membraneGeo.attributes.uv.getY(i);
+        const angle = v * TAU;
+
+        if (u > 0.25) {
+          const waveU = Math.pow(u, 2.4);
+          const ripple = Math.sin(angle * 16 - waveTime) * 1.8 * state.waveAmplitude * waveU;
+          const rippleY = Math.cos(angle * 16 - waveTime) * 1.3 * state.waveAmplitude * waveU;
+          posAttr.setX(i, basePos[i * 3] + Math.cos(angle) * ripple);
+          posAttr.setY(i, basePos[i * 3 + 1] + (bell.isTop ? rippleY : -rippleY));
+          posAttr.setZ(i, basePos[i * 3 + 2] + Math.sin(angle) * ripple);
+        }
+      }
+      posAttr.needsUpdate = true;
+
+      bell.ribList.forEach(rib => {
+        rib.mat.uniforms.uTime.value = t;
+        rib.mat.uniforms.uAmp.value = 2.4 * (0.78 + 0.4 * state.waveAmplitude);
+      });
+
+      bell.beadsData.forEach(bData => {
+        const p = 1.0 + 0.16 * Math.sin(t * 3.8 + bData.angle * 4.0);
+        bData.container.scale.setScalar(p);
+      });
+    });
+
+    tentacles.forEach(tentacle => {
+      const mat = tentacle.mat;
+      const amp = 14 * (0.75 + 0.35 * state.waveAmplitude);
+      mat.uniforms.uTime.value = t;
+      mat.uniforms.uAmp.value = amp;
+
+      const sp = mat.uniforms.uSpeed.value;
+      const ph = tentacle.baseAngle;
+      const w1 = Math.sin(t * sp + 9.42478 + ph);
+      const w2 = Math.cos(t * sp * 0.73 + 6.28318 + ph * 1.7);
+      const w3 = Math.sin(t * sp * 0.51 + 3.14159 + ph * 0.6);
+      const base = tentacle.points[TENTACLE_SEGS];
+      tentacle.tipPearl.position.set(
+        base.x + w1 * amp,
+        base.y + w3 * amp * 0.30,
+        base.z + w2 * amp * 0.78
+      );
+    });
+
+    const ctenoPulseSpeed = 1.0 + burstK * 2.2;
+    ctenophoreMembraneMat.uniforms.uTime.value = t;
+    ctenophoreMembraneMat.uniforms.uPulseSpeed.value = ctenoPulseSpeed;
+    ctenophoreMembraneMat.uniforms.uDiffractionIntensity.value = 1.0 + burstK * 0.6;
+
+    const capsuleBreath = 1.0 + 0.035 * Math.sin(t * 2.5);
+    ctenophoreCapsuleMesh.scale.set(capsuleBreath, breathY, capsuleBreath);
+    ctenoRibGroup.scale.set(capsuleBreath, breathY, capsuleBreath);
+    radialCanalGroup.scale.set(capsuleBreath, 1.0, capsuleBreath);
+
+    ctenoRibs.forEach(rib => {
+      writeSpectrumColor(rib.mat.emissive, t * 0.95 * ctenoPulseSpeed + rib.angle * 0.12);
+    });
+
+    ctenoBeads.forEach(b => {
+      const phase = t * 1.3 * ctenoPulseSpeed - b.u * 2.2 + b.ribIndex * 0.125;
+      writeSpectrumColor(b.mat.emissive, phase);
+      const pulseScale = 1.0 + 0.45 * Math.pow(Math.max(0.0, Math.sin(phase * TAU)), 2.0);
+      b.mesh.scale.set(pulseScale, pulseScale, pulseScale);
+    });
+
+    const silkAmp = 13 * (0.75 + 0.35 * state.waveAmplitude);
+    ctenoSilkMat.uniforms.uTime.value = t;
+    ctenoSilkMat.uniforms.uAmp.value = silkAmp;
+
+    const silkSpeed = ctenoSilkMat.uniforms.uSpeed.value;
+    const sw1 = Math.sin(t * silkSpeed + 9.42478);
+    const sw2 = Math.cos(t * silkSpeed * 0.73 + 6.28318);
+    const sw3 = Math.sin(t * silkSpeed * 0.51 + 3.14159);
+    const silkBase = ctenoSilkPts[CTENO_SILK_SEGS];
+    ctenoSilkTipBead.position.set(
+      silkBase.x + sw1 * silkAmp,
+      silkBase.y + sw3 * silkAmp * 0.30,
+      silkBase.z + sw2 * silkAmp * 0.78
+    );
+
+    bellGradientMat.uniforms.uTime.value = t;
+    bellGradientMat.uniforms.uWaveAmp.value = state.waveAmplitude;
+
+    // Dim glow when dormant in winter (computed before noduleLight uses lumenRatio)
+    const isAwake = (state.isPiloted || state.disturbedTime > 0);
+    const dormantK = (typeof SEASON !== 'undefined' ? SEASON.dormancyFactor : 0.0) * (isAwake ? 0.0 : 1.0);
+    const lumenRatio = (state.glowIntensity / 255.0) * (1.0 - 0.55 * dormantK);
+
+    // Sync helical organ breathing with central chamber
+    helicalOrganGroup.scale.set(capsuleBreath, breathY, capsuleBreath);
+
+    // Decay transient vocal excitations (predatory clamp & bio-sonar)
+    state.vocalClampSpike = Math.max(0.0, state.vocalClampSpike - dt * 2.8);
+    state.vocalSonarExcite = Math.max(0.0, state.vocalSonarExcite - dt * 0.85);
+
+    // Reciprocating motion of the "Adam's Apple" vocal nodule along the spiral coil (IMG_2815.jpg)
+    const swimSpeed = state.vel.length();
+    const bellContractImpulse = Math.max(0, -Math.sin(state.pulseCycle));
+    const clampDrive = state.mode === 'clamp' ? 2.4 : 0.0;
+    const baseDrive = (0.32 + swimSpeed * 0.52 + bellContractImpulse * 1.15 + burstK * 3.1 + state.vocalSonarExcite * 2.5 + clampDrive)
+                    * (state.mode === 'ambush' ? 0.04 : 1.0)
+                    * (1.0 - 0.62 * dormantK);
+
+    state.vocalHelixPhase = (state.vocalHelixPhase + dt * baseDrive * 1.45) % TAU;
+    // Smooth back-and-forth oscillation along helix [0.06, 0.94] so nodule never teleports
+    const normalizedSwing = Math.sin(state.vocalHelixPhase);
+    const prevProgress = state.vocalHelixProgress;
+    state.vocalHelixProgress = 0.5 + 0.44 * normalizedSwing;
+
+    // Instantaneous sliding velocity along the helical coil (peaks mid-stroke, pauses at turnaround)
+    const turnSpeedFactor = Math.abs(Math.cos(state.vocalHelixPhase));
+    const instantaneousSlide = baseDrive * (0.28 + 0.95 * turnSpeedFactor) + state.vocalClampSpike * 1.8;
+    state.vocalFrictionSpeed = instantaneousSlide;
+
+    // Accumulate helical turn crossings for physical stick-slip stridulation grain
+    const deltaU = Math.abs(state.vocalHelixProgress - prevProgress);
+    state.vocalRidgePhase = (state.vocalRidgePhase + deltaU * HELIX_TURNS * 4.0) % 1.0;
+
+    const nodulePos = helixCurve.getPointAt(state.vocalHelixProgress);
+    const noduleTangent = helixCurve.getTangentAt(state.vocalHelixProgress);
+    noduleGroup.position.copy(nodulePos);
+
+    // Align friction ring with helix tangent
+    const upAxis = new THREE.Vector3(0, 1, 0);
+    noduleGroup.quaternion.setFromUnitVectors(upAxis, noduleTangent);
+
+    // Friction luminescence & collar kinematics
+    const frictionIntensity = THREE.MathUtils.clamp(instantaneousSlide * 0.46 + state.vocalClampSpike * 0.7, 0.04, 2.0);
+    state.vocalFrictionIntensity = frictionIntensity;
+    noduleMat.emissiveIntensity = 1.6 + frictionIntensity * 3.6;
+    noduleCoreMat.emissiveIntensity = 0.25 + frictionIntensity * 1.1;
+    noduleLight.intensity = (8.0 + frictionIntensity * 26.0) * lumenRatio;
+    frictionRing.rotation.z += dt * (2.5 + instantaneousSlide * 18.0);
+    const collarPulse = 1.0 + 0.18 * Math.sin(state.vocalRidgePhase * TAU) * Math.min(1.0, frictionIntensity);
+    frictionRing.scale.setScalar(collarPulse);
+
+    bioLightCenter.intensity = 42 * lumenRatio;
+    upperBell.rimLight.intensity = 48 * lumenRatio;
+    lowerBell.rimLight.intensity = 48 * lumenRatio;
+  }
+
+  function burst() {
+    state.burstTime = 4.8; // High-speed surge duration
+    // Scatter & propel along current velocity heading
+    const scatter = new THREE.Vector3();
+    jellyfishList.forEach(other => {
+      if (other.state === state) return;
+      const d = state.pos.clone().sub(other.state.pos);
+      const len = d.length();
+      if (len > 0.001) scatter.add(d.multiplyScalar(1 / (len * len)));
+    });
+    if (scatter.lengthSq() > 1e-6) state.vel.add(scatter.setLength(0.65));
+    if (state.vel.lengthSq() > 1e-5) state.vel.add(state.vel.clone().normalize().multiplyScalar(1.2));
+  }
+
+  function toggleAmbush() {
+    if (state.mode === 'ambush') {
+      // Pressing ambush key again releases ambush state!
+      state.mode = 'swim';
+      state.vel.copy(state.ambushNormal).multiplyScalar(debugParams.detachImpulse);
+      playAmbushSound(false);
+      updateAmbushButtonUI(false);
+      return false;
+    } else {
+      // Check wall proximity (within 110 units of column or cave boundary)
+      const wall = getNearestWallSurface(state.pos);
+      if (wall.dist < 110) {
+        state.mode = 'ambush';
+        state.ambushPos.copy(wall.surfacePos).add(wall.normal.clone().multiplyScalar(14));
+        state.ambushNormal.copy(wall.normal);
+        state.vel.set(0, 0, 0);
+        playAmbushSound(true);
+        updateAmbushButtonUI(true);
+        return true;
+      } else {
+        flashActionPrompt('✦ 距 離 岩 壁 過 遠 · 請 游 近 鐘 乳 石 壁 ✦');
+        return false;
+      }
+    }
+  }
+
+  function triggerClamp() {
+    state.mode = 'clamp';
+    state.clampTimer = 0;
+    state.vocalClampSpike = 1.0;
+    playClampSound();
+
+    // If in ambush, launch strike off the wall!
+    if (state.ambushProgress > 0.5) {
+      state.vel.copy(state.ambushNormal).multiplyScalar(3.8);
+      state.mode = 'clamp';
+    }
+
+    // Check if food or worm is within predatory snap range
+    foodParticles.forEach(f => {
+      if (f.active && f.pos.distanceTo(state.pos) < 65) {
+        consumeFood(f);
+      }
+    });
+  }
+
+  return {
+    root,
+    state,
+    palette: P,
+    update,
+    animate,
+    burst,
+    toggleAmbush,
+    triggerClamp,
+    isBursting: () => state.burstEnergy > 0.05
+  };
+}
+
+// -------------------------------------------------------------
+// Instantiate Exactly 3 Jellyfish: Cyan, Pink, Blue
+// -------------------------------------------------------------
+jellyfishList.push(createJellyfish(speciesPalettes[0], new THREE.Vector3(-190, 25, 45), new THREE.Vector3(0.5, 0.2, 0.8)));
+jellyfishList.push(createJellyfish(speciesPalettes[1], new THREE.Vector3(195, -30, -35), new THREE.Vector3(-0.6, -0.3, 0.7)));
+jellyfishList.push(createJellyfish(speciesPalettes[2], new THREE.Vector3(0, 65, 95), new THREE.Vector3(0.2, -0.5, -0.8)));
+
+// =============================================================
+// 【泥炭發酵蠕蟲】(Peat Fermentation Worm)
+// 多節段幾何軟體 / 無血紅素銅基半透明生物 / 星狀化學感受器 / 硫磺結晶沉澱
+// =============================================================
+
+const peatWormSkinShader = {
+  uniforms: {
+    uTime: { value: 0 },
+    uColorBase: { value: new THREE.Color(0x020a14) },    // Near-clear deep blue
+    uColorRim: { value: new THREE.Color(0xa5f0ff) },     // Icy blue fluorescent rim
+    uColorFluid: { value: new THREE.Color(0x0a3a5c) },   // Cold blue body fluid
+    uBurstK: { value: 0.0 }
+  },
+  vertexShader: `
+    varying vec3 vNormal;
+    varying vec3 vViewPosition;
+    varying vec3 vWorldPosition;
+    varying vec2 vUv;
+
+    void main() {
+      vUv = uv;
+      vNormal = normalize(normalMatrix * normal);
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      vViewPosition = -mvPosition.xyz;
+      vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
+      gl_Position = projectionMatrix * mvPosition;
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uColorBase;
+    uniform vec3 uColorRim;
+    uniform vec3 uColorFluid;
+    uniform float uBurstK;
+
+    varying vec3 vNormal;
+    varying vec3 vViewPosition;
+    varying vec3 vWorldPosition;
+    varying vec2 vUv;
+
+    void main() {
+      vec3 N = normalize(vNormal);
+      vec3 V = normalize(vViewPosition);
+      float NdotV = abs(dot(N, V));
+
+      // Thin bio-glass slime sheath Fresnel (生物琉璃黏液薄膜)
+      float fresnel = pow(clamp(1.0 - NdotV, 0.0, 1.0), 2.2);
+
+      // Annular muscular segment ridges (42 個緊密環狀肌肉節段)
+      float segFrac = fract(vUv.x * 42.0);
+      float ridge = smoothstep(0.06, 0.5, segFrac) * smoothstep(0.94, 0.5, segFrac);
+      float groove = 1.0 - smoothstep(0.0, 0.14, min(segFrac, 1.0 - segFrac));
+
+      // Translucent Jade body tone with copper-protein fluid
+      vec3 jade = mix(uColorBase, uColorFluid, 0.45 + 0.35 * ridge);
+      jade = mix(jade, uColorRim, fresnel * 0.92);
+
+      // Iridescent teal-blue shimmer along the wet skin
+      float irid = 0.5 + 0.5 * sin(vUv.x * 34.0 - uTime * 2.0 + fresnel * 6.0);
+      vec3 iridTint = mix(vec3(0.35, 0.95, 1.0), vec3(0.5, 0.55, 1.0), irid);
+      jade = mix(jade, iridTint, fresnel * 0.28);
+
+      // Semi-fluid bio-glass slime sheath (高光琉璃濕潤黏液)
+      float slimeSheen = pow(fresnel, 3.6) * 2.4;
+      vec3 slimeColor = vec3(0.80, 0.96, 1.0) * slimeSheen;
+
+      // Darkened constriction in the annular grooves
+      jade *= (1.0 - groove * 0.35);
+
+      // Faint chemiluminescent pulse in copper-based lymph fluid
+      float chemPulse = 0.5 + 0.5 * sin(uTime * 3.2 - vUv.x * 14.0);
+      vec3 chemGlow = uColorRim * chemPulse * (0.45 + 0.85 * uBurstK);
+
+      vec3 finalCol = jade * 0.55 + slimeColor + chemGlow * 0.6;
+      // Almost fully transparent: the yellow-green gut stays clearly visible
+      float alpha = 0.06 + 0.38 * fresnel + 0.05 * (1.0 - ridge);
+      alpha = clamp(alpha, 0.0, 0.60);
+
+      gl_FragColor = vec4(finalCol, alpha);
+    }
+  `
+};
+
+const fermentationGutShader = {
+  uniforms: {
+    uTime: { value: 0 },
+    uColorGut: { value: new THREE.Color(0x22330a) },     // Visible olive-green digestive tract
+    uColorPeat: { value: new THREE.Color(0x141f05) },    // Dark green digestive mass
+    uColorMethane: { value: new THREE.Color(0xc6ff5e) }, // Yellow-green bioluminescent tract
+    uBurstK: { value: 0.0 }
+  },
+  vertexShader: `
+    varying vec3 vNormal;
+    varying vec2 vUv;
+    varying vec3 vViewPosition;
+
+    void main() {
+      vUv = uv;
+      vNormal = normalize(normalMatrix * normal);
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      vViewPosition = -mvPosition.xyz;
+      gl_Position = projectionMatrix * mvPosition;
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uColorGut;
+    uniform vec3 uColorPeat;
+    uniform vec3 uColorMethane;
+    uniform float uBurstK;
+
+    varying vec3 vNormal;
+    varying vec2 vUv;
+    varying vec3 vViewPosition;
+
+    void main() {
+      // Peristaltic sludge boluses traveling along gut (蠕動波吞食泥炭)
+      float bolusWave = sin(uTime * 3.0 - vUv.x * 18.0);
+      float bolus = smoothstep(0.20, 0.80, bolusWave * 0.5 + 0.5);
+
+      // Digesting black peat chunks and sulfurous fermentation gas
+      vec3 gutBase = mix(uColorGut, uColorPeat, bolus * 0.8);
+
+      // Micro methane / sulfur pockets with chemical luminescence
+      float methanePulse = pow(clamp(sin(uTime * 4.5 - vUv.x * 28.0), 0.0, 1.0), 2.5);
+      vec3 methaneGlow = uColorMethane * methanePulse * (1.1 + 1.8 * uBurstK);
+
+      vec3 finalCol = gutBase + methaneGlow;
+      gl_FragColor = vec4(finalCol, 0.98);
+    }
+  `
+};
+
+let wormHueCursor = Math.random();
+
+function createPeatFermentationWorm(spawnPos) {
+  const root = new THREE.Group();
+  scene.add(root);
+
+  const hue = wormHueCursor;
+  wormHueCursor = (wormHueCursor + 0.6180339887) % 1;
+  const altHue = (hue + 0.45) % 1;
+  const palette = {
+    base: new THREE.Color().setHSL(hue, 0.75, 0.045),
+    fluid: new THREE.Color().setHSL(hue, 0.85, 0.30),
+    rim: new THREE.Color().setHSL((hue + 0.08) % 1, 0.90, 0.74),
+    paddle: new THREE.Color().setHSL(hue, 0.80, 0.68),
+    tip: new THREE.Color().setHSL((hue + 0.5) % 1, 0.90, 0.62),
+    gut: new THREE.Color().setHSL(altHue, 0.80, 0.30),
+    gutDark: new THREE.Color().setHSL(altHue, 0.70, 0.07),
+    gutGlow: new THREE.Color().setHSL(altHue, 1.0, 0.62),
+    palp: new THREE.Color().setHSL((hue + 0.08) % 1, 0.85, 0.80),
+    mote: new THREE.Color().setHSL((hue + 0.08) % 1, 0.90, 0.80)
+  };
+
+  const NUM_NODES = 42;
+  const RADIAL_SEGS = 16;
+  const SEG_LEN = 1.2; // Body shortened by one third, total length ~50 units
+
+  // Initialize spine chain spread out laterally for prominent visibility
+  const nodes = [];
+  for (let i = 0; i <= NUM_NODES; i++) {
+    nodes.push(new THREE.Vector3(
+      spawnPos.x - i * SEG_LEN * 0.85,
+      spawnPos.y + Math.sin(i * 0.25) * 6.0,
+      spawnPos.z + i * SEG_LEN * 0.35
+    ));
+  }
+
+  // Pre-calculate indices for outer skin and inner gut
+  const vertCount = (NUM_NODES + 1) * (RADIAL_SEGS + 1);
+  const skinPositions = new Float32Array(vertCount * 3);
+  const skinNormals = new Float32Array(vertCount * 3);
+  const skinUvs = new Float32Array(vertCount * 2);
+
+  const gutPositions = new Float32Array(vertCount * 3);
+  const gutNormals = new Float32Array(vertCount * 3);
+  const gutUvs = new Float32Array(vertCount * 2);
+
+  const indices = [];
+  for (let i = 0; i < NUM_NODES; i++) {
+    for (let j = 0; j < RADIAL_SEGS; j++) {
+      const a = i * (RADIAL_SEGS + 1) + j;
+      const b = (i + 1) * (RADIAL_SEGS + 1) + j;
+      const c = (i + 1) * (RADIAL_SEGS + 1) + (j + 1);
+      const d = i * (RADIAL_SEGS + 1) + (j + 1);
+      indices.push(a, b, d);
+      indices.push(b, c, d);
+    }
+  }
+
+  // Initialize UVs
+  for (let i = 0; i <= NUM_NODES; i++) {
+    const u = i / NUM_NODES;
+    for (let j = 0; j <= RADIAL_SEGS; j++) {
+      const v = j / RADIAL_SEGS;
+      const idx = (i * (RADIAL_SEGS + 1) + j) * 2;
+      skinUvs[idx] = u;
+      skinUvs[idx + 1] = v;
+      gutUvs[idx] = u;
+      gutUvs[idx + 1] = v;
+    }
+  }
+
+  const skinGeo = new THREE.BufferGeometry();
+  skinGeo.setAttribute('position', new THREE.BufferAttribute(skinPositions, 3));
+  skinGeo.setAttribute('normal', new THREE.BufferAttribute(skinNormals, 3));
+  skinGeo.setAttribute('uv', new THREE.BufferAttribute(skinUvs, 2));
+  skinGeo.setIndex(indices);
+
+  const skinMat = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.clone(peatWormSkinShader.uniforms),
+    vertexShader: peatWormSkinShader.vertexShader,
+    fragmentShader: peatWormSkinShader.fragmentShader,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.NormalBlending
+  });
+  skinMat.uniforms.uColorBase.value.copy(palette.base);
+  skinMat.uniforms.uColorRim.value.copy(palette.rim);
+  skinMat.uniforms.uColorFluid.value.copy(palette.fluid);
+
+  const skinMesh = new THREE.Mesh(skinGeo, skinMat);
+  root.add(skinMesh);
+
+  // Inner fermentation gut mesh
+  const gutGeo = new THREE.BufferGeometry();
+  gutGeo.setAttribute('position', new THREE.BufferAttribute(gutPositions, 3));
+  gutGeo.setAttribute('normal', new THREE.BufferAttribute(gutNormals, 3));
+  gutGeo.setAttribute('uv', new THREE.BufferAttribute(gutUvs, 2));
+  gutGeo.setIndex(indices);
+
+  const gutMat = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.clone(fermentationGutShader.uniforms),
+    vertexShader: fermentationGutShader.vertexShader,
+    fragmentShader: fermentationGutShader.fragmentShader,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.NormalBlending
+  });
+  gutMat.uniforms.uColorGut.value.copy(palette.gut);
+  gutMat.uniforms.uColorPeat.value.copy(palette.gutDark);
+  gutMat.uniforms.uColorMethane.value.copy(palette.gutGlow);
+
+  const gutMesh = new THREE.Mesh(gutGeo, gutMat);
+  root.add(gutMesh);
+
+  function createParapodiumGeometry(len) {
+    const blades = 6;
+    const spread = 1.12;
+    const pos = [];
+    const w = 0.13;
+    for (let b = 0; b < blades; b++) {
+      const f = b / (blades - 1);
+      const ang = (f - 0.5) * spread;
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      const px = -dy, py = dx;
+      const L = len * (0.72 + 0.28 * Math.sin(f * Math.PI));
+      const bx = 0, by = (f - 0.5) * 0.55;
+      const bl = [bx - px * w * 0.5, by - py * w * 0.5];
+      const br = [bx + px * w * 0.5, by + py * w * 0.5];
+      const tl = [bx + dx * L - px * w, by + dy * L - py * w];
+      const tr = [bx + dx * L + px * w, by + dy * L + py * w];
+      pos.push(bl[0], bl[1], 0, br[0], br[1], 0, tr[0], tr[1], 0);
+      pos.push(bl[0], bl[1], 0, tr[0], tr[1], 0, tl[0], tl[1], 0);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+
+  const parapodia = [];
+  const PADDLE_LEN = 9.6;
+  const parapodiumGeo = createParapodiumGeometry(PADDLE_LEN);
+  const parapodiumMat = new THREE.MeshBasicMaterial({
+    color: palette.paddle,
+    transparent: true,
+    opacity: 0.40,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const parapodiumTipGeo = new THREE.SphereGeometry(0.17, 8, 8);
+  const parapodiumTipMat = new THREE.MeshBasicMaterial({
+    color: palette.tip,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+
+  for (let i = 4; i < NUM_NODES - 2; i += 2) {
+    const u = i / NUM_NODES;
+    const leaf = Math.sin(Math.pow(u, 0.9) * Math.PI);
+    const lengthScale = 0.25 + 1.30 * Math.pow(leaf, 1.5);
+    for (let side = -1; side <= 1; side += 2) {
+      const group = new THREE.Group();
+      const paddle = new THREE.Mesh(parapodiumGeo, parapodiumMat);
+      group.add(paddle);
+      const tip = new THREE.Mesh(parapodiumTipGeo, parapodiumTipMat);
+      tip.position.set(PADDLE_LEN * 0.97, 0, 0);
+      group.add(tip);
+      group.scale.setScalar(THREE.MathUtils.randFloat(0.86, 1.06) * lengthScale);
+      root.add(group);
+      parapodia.push({ group, nodeIdx: i, side });
+    }
+  }
+
+  const axisPositions = new Float32Array((NUM_NODES + 1) * 3);
+  const axisGeo = new THREE.BufferGeometry();
+  axisGeo.setAttribute('position', new THREE.BufferAttribute(axisPositions, 3));
+  const axisMat = new THREE.LineBasicMaterial({
+    color: palette.gutGlow,
+    transparent: true,
+    opacity: 0.8,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const axisLine = new THREE.Line(axisGeo, axisMat);
+  axisLine.frustumCulled = false;
+  root.add(axisLine);
+
+  // Head Assembly (Eyeless, Star-shaped Chemoreceptor Mouth + 8 Palps)
+  const headGroup = new THREE.Group();
+  root.add(headGroup);
+
+  // Star cleft rim: 6-pointed star cavity
+  const starCleftGroup = new THREE.Group();
+  headGroup.add(starCleftGroup);
+
+  const starRidgeMat = new THREE.MeshStandardMaterial({
+    color: palette.base,
+    emissive: palette.fluid,
+    emissiveIntensity: 0.9,
+    roughness: 0.35
+  });
+
+  for (let k = 0; k < 6; k++) {
+    const ang = (k / 6) * TAU;
+    const foldMesh = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.33, 4), starRidgeMat);
+    foldMesh.position.set(Math.cos(ang) * 0.73, Math.sin(ang) * 0.73, -0.4);
+    foldMesh.rotation.z = ang - Math.PI / 2;
+    foldMesh.rotation.x = -Math.PI / 2;
+    starCleftGroup.add(foldMesh);
+  }
+
+  // 8 Chemosensory Palps around the star mouth
+  const palps = [];
+  const palpMat = makeGlowTubeMaterial(palette.palp.getHex(), 2.5, 1.4, 4.2, 0, 1.0, 0.95);
+  const palpTipMat = new THREE.MeshBasicMaterial({ color: palette.rim });
+
+  for (let k = 0; k < 8; k++) {
+    const ang = (k / 8) * TAU;
+    const palpBase = new THREE.Group();
+    headGroup.add(palpBase);
+
+    // Palp curve extending forward and outward
+    const pts = [
+      new THREE.Vector3(Math.cos(ang) * 1.2, Math.sin(ang) * 1.2, 0),
+      new THREE.Vector3(Math.cos(ang) * 1.8, Math.sin(ang) * 1.8, 1.73),
+      new THREE.Vector3(Math.cos(ang) * 2.27, Math.sin(ang) * 2.27, 3.4)
+    ];
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const pMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.12, 6, false), palpMat);
+    palpBase.add(pMesh);
+
+    const tipPearl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), palpTipMat);
+    tipPearl.position.copy(pts[2]);
+    palpBase.add(tipPearl);
+
+    palps.push({ baseGroup: palpBase, baseAngle: ang, pts, pMesh, tipPearl });
+  }
+
+  // Internal Visceral Light for the Teal Worm
+  const wormBioLight = new THREE.PointLight(palette.rim, 16, 150, 2.0);
+  root.add(wormBioLight);
+
+  // Chemical Micro-Motes (Exudate particles)
+  const MOTE_COUNT = 75;
+  const motePos = new Float32Array(MOTE_COUNT * 3);
+  const moteData = [];
+  for (let m = 0; m < MOTE_COUNT; m++) {
+    motePos[m * 3] = spawnPos.x;
+    motePos[m * 3 + 1] = spawnPos.y;
+    motePos[m * 3 + 2] = spawnPos.z;
+    moteData.push({
+      life: Math.random(),
+      speedY: THREE.MathUtils.randFloat(0.18, 0.52),
+      driftX: THREE.MathUtils.randFloat(-0.25, 0.25),
+      driftZ: THREE.MathUtils.randFloat(-0.25, 0.25)
+    });
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  const moteMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uColor: { value: palette.mote.clone() } },
+    vertexShader: `
+      uniform float uTime;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = max(1.0, 1.8 * (240.0 / -mv.z));
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      void main() {
+        vec2 c = gl_PointCoord - 0.5;
+        if (length(c) > 0.5) discard;
+        float a = smoothstep(0.5, 0.05, length(c)) * 0.65;
+        gl_FragColor = vec4(uColor * 1.6, a);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const motePoints = new THREE.Points(moteGeo, moteMat);
+  root.add(motePoints);
+
+  // Dynamic worm state
+  const state = {
+    pos: spawnPos.clone(),
+    vel: new THREE.Vector3(0.65, 0.05, 0.35),
+    time: Math.random() * 20,
+    seed: Math.random() * 100,
+    burstTime: 0,
+    burstEnergy: 0,
+    peristalsisPhase: 0,
+    serpentinePhase: 0,
+    foodTarget: null,
+    disturbedTime: 0,
+    breedCooldown: THREE.MathUtils.randFloat(6.0, 18.0)
+  };
+
+  const headDesired = new THREE.Vector3();
+  const feedDir = new THREE.Vector3();
+  const upRef = new THREE.Vector3(0, 1, 0);
+  const nodeRadii = new Float32Array(NUM_NODES + 1);
+  const ppBasisX = new THREE.Vector3();
+  const ppBasisY = new THREE.Vector3();
+  const ppBasisZ = new THREE.Vector3();
+  const ppBasisM = new THREE.Matrix4();
+
+  function update(dt) {
+    state.time += dt;
+
+    if (state.burstTime > 0) {
+      state.burstTime = Math.max(0, state.burstTime - dt);
+    }
+    const targetEnergy = state.burstTime > 0 ? 1 : 0;
+    const easeRate = targetEnergy > state.burstEnergy ? 4.8 : 1.0;
+    state.burstEnergy += (targetEnergy - state.burstEnergy) * (1 - Math.exp(-easeRate * dt));
+
+    const burstK = state.burstEnergy;
+
+    // Movement rates
+    const serpRate = 2.4 + burstK * 4.6;
+    state.serpentinePhase += dt * serpRate;
+    state.peristalsisPhase += dt * (2.8 + burstK * 4.2);
+
+    // Head 3D steering in lower cavern
+    const t = state.time;
+    const s = state.seed;
+    const hx = Math.sin(t * 0.20 + s) * 0.75 + Math.sin(t * 0.09 + s * 1.6) * 0.35;
+    const hy = Math.sin(t * 0.14 + s * 0.8) * 0.35 + Math.sin(t * 0.06 + s * 2.2) * 0.22;
+    const hz = Math.cos(t * 0.18 + s * 1.2) * 0.75 + Math.cos(t * 0.10 + s * 2.7) * 0.35;
+
+    headDesired.set(hx, hy, hz);
+
+    // Soft boundary containment: free 3D roam like the jellyfish
+    const curR = Math.hypot(state.pos.x, state.pos.z);
+    if (curR > BOUNDS_XZ * SOFT_BOUNDARY_FACTOR) {
+      const edgeFactor = THREE.MathUtils.smoothstep(curR, BOUNDS_XZ * SOFT_BOUNDARY_FACTOR, BOUNDS_XZ * 1.0);
+      headDesired.x = THREE.MathUtils.lerp(headDesired.x, -state.pos.x / curR * 1.6, edgeFactor);
+      headDesired.z = THREE.MathUtils.lerp(headDesired.z, -state.pos.z / curR * 1.6, edgeFactor);
+    }
+
+    const absY = Math.abs(state.pos.y);
+    if (absY > BOUNDS_Y * SOFT_BOUNDARY_FACTOR) {
+      const edgeY = THREE.MathUtils.smoothstep(absY, BOUNDS_Y * SOFT_BOUNDARY_FACTOR, BOUNDS_Y * 1.0);
+      const signY = state.pos.y >= 0 ? 1 : -1;
+      headDesired.y = THREE.MathUtils.lerp(headDesired.y, -signY * 1.4, edgeY);
+    }
+
+    // Creature separation avoidance
+    const WORM_SEPARATION = 90;
+    jellyfishList.forEach(other => {
+      const d = state.pos.clone().sub(other.state.pos);
+      const dist = d.length();
+      if (dist > 0.001 && dist < WORM_SEPARATION) {
+        const repulse = (1.0 - dist / WORM_SEPARATION) * 1.3;
+        headDesired.add(d.normalize().multiplyScalar(repulse));
+      }
+    });
+
+    // Keep the five worms from overlapping each other
+    peatWorms.forEach(other => {
+      if (other.state === state) return;
+      const d = state.pos.clone().sub(other.state.pos);
+      const dist = d.length();
+      if (dist > 0.001 && dist < 70) {
+        const repulse = (1.0 - dist / 70) * 1.5;
+        headDesired.add(d.normalize().multiplyScalar(repulse));
+      }
+    });
+
+    let feeding = false;
+    const food = state.foodTarget;
+    if (food && food.alive) {
+      feedDir.subVectors(food.pos, state.pos);
+      const feedDist = feedDir.length();
+      if (feedDist < 10) {
+        consumeFood(food);
+        state.foodTarget = null;
+        state.burstTime = Math.max(state.burstTime, 0.9);
+      } else {
+        headDesired.lerp(feedDir.normalize(), 0.92);
+        feeding = true;
+      }
+    } else if (food) {
+      state.foodTarget = null;
+    }
+
+    headDesired.normalize();
+
+    // Winter dormancy tracking
+    state.disturbedTime = Math.max(0, state.disturbedTime - dt);
+    const isAwake = (state.disturbedTime > 0);
+    const dormantK = (typeof SEASON !== 'undefined' ? SEASON.dormancyFactor : 0.0) * (isAwake ? 0.0 : 1.0);
+
+    // Speed: crawling slow to rapid burst undulation (slows down in winter)
+    const cruiseSpeed = 0.75 + 0.25 * Math.sin(t * 0.4 + s);
+    const speed = (cruiseSpeed + (3.4 - cruiseSpeed) * burstK) * (feeding ? 1.45 : 1.0) * (1.0 - 0.70 * dormantK);
+    headDesired.multiplyScalar(speed);
+
+    // In winter when undisturbed, worms sink down and coil quietly in peat
+    if (dormantK > 0.05) {
+      headDesired.y = THREE.MathUtils.lerp(headDesired.y, -0.6, dormantK * 0.8);
+    }
+
+    state.vel.lerp(headDesired, 1 - Math.exp(-2.5 * dt));
+    state.pos.addScaledVector(state.vel, dt * 60);
+
+    // Hard boundary safety clamp with soft return
+    const maxR = BOUNDS_XZ * 1.05;
+    const safeR = Math.hypot(state.pos.x, state.pos.z);
+    if (safeR > maxR) {
+      state.pos.x *= maxR / safeR;
+      state.pos.z *= maxR / safeR;
+    }
+    const wormMaxY = (typeof SEASON !== 'undefined') ? (SEASON.waterSurfaceY - 22.0) : (BOUNDS_Y * 1.05);
+    state.pos.y = THREE.MathUtils.clamp(state.pos.y, -BOUNDS_Y * 1.05, wormMaxY);
+
+    // Move Head (Node 0)
+    nodes[0].copy(state.pos);
+
+    // Follow-the-leader chain update with serpentine undulation wave
+    const serpAmp = 0.55 + burstK * 0.3;
+    for (let i = 1; i <= NUM_NODES; i++) {
+      const prev = nodes[i - 1];
+      const curr = nodes[i];
+
+      const toPrev = new THREE.Vector3().subVectors(prev, curr);
+      const dist = toPrev.length();
+      if (dist > 1e-4) toPrev.normalize();
+      else toPrev.set(0, 0, 1);
+
+      // Lateral serpentine wave displacement (singularity-free)
+      let stableUp = upRef;
+      if (Math.abs(toPrev.y) > 0.92) stableUp = new THREE.Vector3(0, 0, 1);
+      const lateralVec = new THREE.Vector3().crossVectors(toPrev, stableUp);
+      if (lateralVec.lengthSq() > 1e-4) lateralVec.normalize();
+      else lateralVec.set(1, 0, 0);
+
+      const waveAngle = state.serpentinePhase - i * 0.32;
+      const waveOffset = Math.sin(waveAngle) * serpAmp;
+
+      const targetPos = prev.clone().sub(toPrev.multiplyScalar(SEG_LEN));
+      targetPos.addScaledVector(lateralVec, waveOffset * dt * 32);
+
+      curr.lerp(targetPos, 0.48);
+    }
+
+    // Update Exudate motes trailing behind
+    const posAttr = moteGeo.attributes.position;
+    for (let m = 0; m < MOTE_COUNT; m++) {
+      moteData[m].life += dt * 0.55;
+      if (moteData[m].life > 1.0) {
+        moteData[m].life = 0;
+        // Respawn near middle or tail
+        const spawnIdx = Math.floor(THREE.MathUtils.randFloat(18, NUM_NODES));
+        const spawnNode = nodes[spawnIdx];
+        posAttr.setXYZ(m, spawnNode.x + THREE.MathUtils.randFloat(-0.85, 0.85), spawnNode.y + THREE.MathUtils.randFloat(-0.85, 0.85), spawnNode.z + THREE.MathUtils.randFloat(-0.85, 0.85));
+      } else {
+        const cx = posAttr.getX(m) + moteData[m].driftX * dt * 10;
+        const cy = posAttr.getY(m) + moteData[m].speedY * dt * 15;
+        const cz = posAttr.getZ(m) + moteData[m].driftZ * dt * 10;
+        posAttr.setXYZ(m, cx, cy, cz);
+      }
+    }
+    posAttr.needsUpdate = true;
+  }
+
+  function animate(t, dt) {
+    const burstK = state.burstEnergy;
+
+    // Update Head Orientation & Palp Twitching
+    const headTangent = new THREE.Vector3().subVectors(nodes[0], nodes[1]);
+    if (headTangent.lengthSq() > 1e-4) headTangent.normalize();
+    else headTangent.set(0, 0, 1);
+
+    headGroup.position.copy(nodes[0]);
+    let stableWorldUp = new THREE.Vector3(0, 1, 0);
+    if (Math.abs(headTangent.y) > 0.92) stableWorldUp.set(0, 0, 1);
+    const headRight = new THREE.Vector3().crossVectors(stableWorldUp, headTangent).normalize();
+    const headUp = new THREE.Vector3().crossVectors(headTangent, headRight).normalize();
+    headGroup.quaternion.setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(headRight, headUp, headTangent)
+    );
+
+    // Active sensory palp twitching
+    palps.forEach((palp, idx) => {
+      const twitchSpeed = 4.5 + burstK * 6.0;
+      const twitchAngleX = Math.sin(t * twitchSpeed + idx * 1.5) * (0.30 + 0.22 * burstK);
+      const twitchAngleY = Math.cos(t * twitchSpeed * 0.8 + idx * 2.1) * (0.30 + 0.22 * burstK);
+      palp.baseGroup.rotation.set(twitchAngleX, twitchAngleY, 0);
+    });
+
+    // Reconstruct Worm Skin and Gut Tube along dynamic spine nodes
+    const skinPosAttr = skinGeo.attributes.position;
+    const skinNormAttr = skinGeo.attributes.normal;
+    const gutPosAttr = gutGeo.attributes.position;
+    const gutNormAttr = gutGeo.attributes.normal;
+
+    // Parallel transport frame initialization
+    let curNormal = new THREE.Vector3(0, 1, 0);
+    const tangents = [];
+    const normals = [];
+    const binormals = [];
+
+    for (let i = 0; i <= NUM_NODES; i++) {
+      let tang;
+      if (i === 0) tang = new THREE.Vector3().subVectors(nodes[0], nodes[1]);
+      else if (i === NUM_NODES) tang = new THREE.Vector3().subVectors(nodes[NUM_NODES - 1], nodes[NUM_NODES]);
+      else tang = new THREE.Vector3().subVectors(nodes[i - 1], nodes[i + 1]);
+
+      if (tang.lengthSq() > 1e-5) tang.normalize();
+      else tang.set(0, 0, 1);
+      tangents.push(tang);
+
+      // Project curNormal onto orthogonal plane
+      curNormal.sub(tang.clone().multiplyScalar(curNormal.dot(tang)));
+      if (curNormal.lengthSq() > 1e-5) curNormal.normalize();
+      else curNormal.set(0, 1, 0);
+      normals.push(curNormal.clone());
+
+      const binorm = new THREE.Vector3().crossVectors(tang, curNormal).normalize();
+      binormals.push(binorm);
+    }
+
+    // Populate Skin and Gut geometry
+    for (let i = 0; i <= NUM_NODES; i++) {
+      const u = i / NUM_NODES;
+      const P = nodes[i];
+      const N_vec = normals[i];
+      const B_vec = binormals[i];
+
+      // Willow-leaf profile: widest near mid-body, tapering to both ends
+      const taper = Math.sin(Math.pow(u, 0.9) * Math.PI);
+      const baseR = 0.8 + 1.733 * taper;
+
+      // Annular muscular ring bulges (42 環狀肌肉節段)
+      const ringBulge = 1.0 + 0.18 * Math.sin(u * 42.0 * TAU);
+
+      // Peristaltic traveling contraction wave (環狀肌蠕動波)
+      const peristalsis = 1.0 + (0.24 + 0.14 * burstK) * Math.sin(state.peristalsisPhase - u * 18.0);
+
+      const outerR = Math.max(0.33, baseR * ringBulge * peristalsis);
+      const gutR = Math.max(0.16, outerR * 0.52);
+
+      for (let j = 0; j <= RADIAL_SEGS; j++) {
+        const v = j / RADIAL_SEGS;
+        const theta = v * TAU;
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+
+        // Radial vector
+        const radX = cosT * N_vec.x + sinT * B_vec.x;
+        const radY = cosT * N_vec.y + sinT * B_vec.y;
+        const radZ = cosT * N_vec.z + sinT * B_vec.z;
+
+        const vertIdx = i * (RADIAL_SEGS + 1) + j;
+
+        // Outer Skin Vertex
+        skinPosAttr.setXYZ(vertIdx, P.x + outerR * radX, P.y + outerR * radY, P.z + outerR * radZ);
+        skinNormAttr.setXYZ(vertIdx, radX, radY, radZ);
+
+        // Inner Fermentation Gut Vertex
+        gutPosAttr.setXYZ(vertIdx, P.x + gutR * radX, P.y + gutR * radY, P.z + gutR * radZ);
+        gutNormAttr.setXYZ(vertIdx, radX, radY, radZ);
+      }
+
+      nodeRadii[i] = outerR;
+
+    }
+
+    for (let i = 0; i <= NUM_NODES; i++) {
+      axisPositions[i * 3] = nodes[i].x;
+      axisPositions[i * 3 + 1] = nodes[i].y;
+      axisPositions[i * 3 + 2] = nodes[i].z;
+    }
+    axisGeo.attributes.position.needsUpdate = true;
+
+    const rowPhase = t * (7.0 + burstK * 6.0);
+    parapodia.forEach(pp => {
+      const i = pp.nodeIdx;
+      const P = nodes[i];
+      const Nv = normals[i];
+      const Bv = binormals[i];
+      const Tv = tangents[i];
+
+      ppBasisX.copy(Bv).multiplyScalar(pp.side).normalize();
+      ppBasisY.copy(Tv).normalize();
+      ppBasisZ.crossVectors(ppBasisX, ppBasisY).normalize();
+      ppBasisY.crossVectors(ppBasisZ, ppBasisX).normalize();
+
+      pp.group.position.set(
+        P.x + ppBasisX.x * nodeRadii[i],
+        P.y + ppBasisX.y * nodeRadii[i],
+        P.z + ppBasisX.z * nodeRadii[i]
+      );
+
+      ppBasisM.makeBasis(ppBasisX, ppBasisY, ppBasisZ);
+      pp.group.quaternion.setFromRotationMatrix(ppBasisM);
+
+      const beat = Math.sin(rowPhase - i * 0.55);
+      pp.group.rotateZ(beat * 0.55 - 0.34);
+      pp.group.rotateY(beat * 0.28);
+    });
+
+    skinPosAttr.needsUpdate = true;
+    skinNormAttr.needsUpdate = true;
+    gutPosAttr.needsUpdate = true;
+    gutNormAttr.needsUpdate = true;
+
+    // Update Material Uniforms & Internal Light
+    skinMat.uniforms.uTime.value = t;
+    skinMat.uniforms.uBurstK.value = burstK;
+    gutMat.uniforms.uTime.value = t;
+    gutMat.uniforms.uBurstK.value = burstK;
+    moteMat.uniforms.uTime.value = t;
+
+    // Center internal biolight along mid-abdomen (node 14)
+    wormBioLight.position.copy(nodes[14]);
+    wormBioLight.intensity = (14 + burstK * 18) * (0.85 + 0.15 * Math.sin(t * 3.0));
+  }
+
+  function burst() {
+    state.burstTime = 4.8;
+    if (state.vel.lengthSq() > 1e-4) {
+      state.vel.normalize().multiplyScalar(1.2);
+    }
+  }
+
+  return {
+    root,
+    state,
+    update,
+    animate,
+    burst,
+    isBursting: () => state.burstEnergy > 0.05
+  };
+}
+
+// -------------------------------------------------------------
+// Instantiate Five Randomly Colored Peat Worms in the cavern
+// -------------------------------------------------------------
+const wormSpawns = [
+  new THREE.Vector3(60, -95, 75),
+  new THREE.Vector3(-120, -140, 90),
+  new THREE.Vector3(150, -60, -110),
+  new THREE.Vector3(-60, -175, -40),
+  new THREE.Vector3(30, -120, 180)
+];
+const peatWorms = wormSpawns.map(p => createPeatFermentationWorm(p));
+
+// -------------------------------------------------------------
+// Feeding System: glowing food particles + nearest-three predation
+// -------------------------------------------------------------
+const foodParticles = [];
+const FOOD_MAX = 8;
+let foodSeed = 0;
+
+function createFoodTexture() {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(255,255,240,1)');
+  grad.addColorStop(0.18, 'rgba(255,240,170,0.95)');
+  grad.addColorStop(0.45, 'rgba(255,190,80,0.42)');
+  grad.addColorStop(1, 'rgba(255,130,30,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const foodTexture = createFoodTexture();
+
+function allAnimals() {
+  return jellyfishList.concat(peatWorms);
+}
+
+function removeFood(food) {
+  if (!food.alive) return;
+  food.alive = false;
+  allAnimals().forEach(a => {
+    if (a.state.foodTarget === food) a.state.foodTarget = null;
+  });
+  scene.remove(food.group);
+  food.spriteMat.dispose();
+  food.coreMat.dispose();
+  food.coreGeo.dispose();
+  const idx = foodParticles.indexOf(food);
+  if (idx >= 0) foodParticles.splice(idx, 1);
+}
+
+function consumeFood(food) {
+  removeFood(food);
+}
+
+function assignFoodTargets(food) {
+  const ranked = allAnimals()
+    .map(a => ({ a, dist: a.state.pos.distanceToSquared(food.pos) }))
+    .sort((p, q) => p.dist - q.dist)
+    .slice(0, 3);
+
+  food.targets = ranked.map(r => r.a);
+  ranked.forEach(({ a }) => {
+    a.state.foodTarget = food;
+    a.state.burstTime = Math.max(a.state.burstTime, 1.0);
+  });
+}
+
+function spawnFood() {
+  if (foodParticles.length >= FOOD_MAX) removeFood(foodParticles[0]);
+
+  const camDir = new THREE.Vector3();
+  camera.getWorldDirection(camDir);
+  const camRight = new THREE.Vector3().crossVectors(camDir, camera.up).normalize();
+  const camUp = new THREE.Vector3().crossVectors(camRight, camDir).normalize();
+  const pos = camera.position.clone()
+    .addScaledVector(camDir, THREE.MathUtils.randFloat(230, 320))
+    .addScaledVector(camRight, THREE.MathUtils.randFloat(-55, 55))
+    .addScaledVector(camUp, THREE.MathUtils.randFloat(-35, 35));
+  pos.x = THREE.MathUtils.clamp(pos.x, -BOUNDS_XZ * 0.95, BOUNDS_XZ * 0.95);
+  pos.y = THREE.MathUtils.clamp(pos.y, -BOUNDS_Y * 0.95, BOUNDS_Y * 0.95);
+  pos.z = THREE.MathUtils.clamp(pos.z, -BOUNDS_XZ * 0.95, BOUNDS_XZ * 0.95);
+
+  const group = new THREE.Group();
+  group.position.copy(pos);
+
+  const spriteMat = new THREE.SpriteMaterial({
+    map: foodTexture,
+    color: 0xfff0b8,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const sprite = new THREE.Sprite(spriteMat);
+  sprite.scale.set(22, 22, 1);
+  group.add(sprite);
+
+  const coreGeo = new THREE.SphereGeometry(1.15, 10, 10);
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: 0xfff6cf,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const core = new THREE.Mesh(coreGeo, coreMat);
+  group.add(core);
+
+  scene.add(group);
+
+  const food = {
+    group, sprite, core, spriteMat, coreMat, coreGeo,
+    pos: group.position.clone(),
+    age: 0,
+    life: 34,
+    alive: true,
+    seed: foodSeed++,
+    targets: []
+  };
+  foodParticles.push(food);
+  assignFoodTargets(food);
+  return food;
+}
+
+function updateFoods(dt, t) {
+  for (let i = foodParticles.length - 1; i >= 0; i--) {
+    const f = foodParticles[i];
+    f.age += dt;
+    if (f.age >= f.life) {
+      removeFood(f);
+      continue;
+    }
+
+    f.group.position.y -= dt * 0.55;
+    f.group.position.x += Math.sin(t * 0.7 + f.seed * 1.7) * dt * 0.35;
+    f.group.position.z += Math.cos(t * 0.55 + f.seed * 1.3) * dt * 0.35;
+    f.pos.copy(f.group.position);
+
+    const fadeIn = THREE.MathUtils.smoothstep(f.age, 0.0, 0.6);
+    const fadeOut = THREE.MathUtils.smoothstep(f.life - f.age, 0.0, 3.0);
+    const pulse = 0.85 + 0.15 * Math.sin(t * 4.5 + f.seed * 2.1);
+    f.sprite.scale.setScalar(22 * pulse);
+    f.spriteMat.opacity = 0.95 * fadeIn * fadeOut * (0.8 + 0.2 * pulse);
+    f.core.scale.setScalar(0.9 + 0.15 * pulse);
+    f.coreMat.opacity = 0.95 * fadeIn * fadeOut;
+  }
+}
+
+const foodBtn = document.getElementById('food-btn');
+const foodBtnMain = document.getElementById('food-btn-text-main');
+let foodBtnTimeout = null;
+
+foodBtn.addEventListener('click', () => {
+  spawnFood();
+
+  foodBtn.classList.remove('is-firing');
+  void foodBtn.offsetWidth;
+  foodBtn.classList.add('is-firing');
+  foodBtn.classList.add('is-active');
+  foodBtnMain.textContent = 'FOOD RELEASED';
+
+  if (foodBtnTimeout) clearTimeout(foodBtnTimeout);
+  foodBtnTimeout = setTimeout(() => {
+    foodBtn.classList.remove('is-active');
+    foodBtnMain.textContent = 'RELEASE FOOD';
+  }, 1400);
+});
+
+// -------------------------------------------------------------
+// Biomechanical Helical Friction Resonance Audio Engine
+// (Derived from user anatomical concept sketch IMG_2815.jpg:
+//  Central spiral stridulator + moving larynx nodule [跑動的發聲點]
+//  inside a fluid-filled bio-glass chamber & twin funnel bells)
+// -------------------------------------------------------------
+// All legacy synthetic SFX are completely canceled / silenced.
+function playAmbushSound() {}
+function playClampSound() {}
+function playSonarSound() {}
+function playBurstSound() {}
+function playSeasonSound() {}
+function playSpawningSound() {}
+
+let sharedAudioCtx = null;
+function getSharedAudioContext() {
+  if (!sharedAudioCtx) {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtor) sharedAudioCtx = new AudioCtor();
+  }
+  if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+    sharedAudioCtx.resume();
+  }
+  return sharedAudioCtx;
+}
+
+class HelicalResonanceAudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.isStarted = false;
+    this.enabled = true;
+    this.masterVolume = 0.58;
+    this.frictionRatio = 1.15;
+    this.cavityResonance = 1.10;
+    this.caveReverb = 0.34;
+    this.masterGain = null;
+    this.dryGain = null;
+    this.reverbGain = null;
+    this.convolver = null;
+    this.compressor = null;
+    this.voices = [];
+  }
+
+  /** Build procedural underwater karst cavern impulse response. */
+  createCaveImpulseResponse(durationSec = 1.85) {
+    const ctx = this.ctx;
+    const length = Math.floor(ctx.sampleRate * durationSec);
+    const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < length; i++) {
+        const decay = Math.exp(-3.4 * (i / length));
+        const white = Math.random() * 2 - 1;
+        // One-pole underwater lowpass smoothing along cave reflection tail
+        lp = lp * 0.82 + white * 0.18;
+        data[i] = lp * decay * 0.45;
+      }
+    }
+    return impulse;
+  }
+
+  start() {
+    if (this.isStarted) return;
+    this.ctx = getSharedAudioContext();
+    if (!this.ctx) return;
+
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+
+    const now = this.ctx.currentTime;
+
+    // Dynamics compressor for cohesive underwater acoustics
+    this.compressor = this.ctx.createDynamicsCompressor();
+    this.compressor.threshold.setValueAtTime(-22, now);
+    this.compressor.knee.setValueAtTime(12, now);
+    this.compressor.ratio.setValueAtTime(4.0, now);
+    this.compressor.attack.setValueAtTime(0.004, now);
+    this.compressor.release.setValueAtTime(0.14, now);
+
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.setValueAtTime(this.masterVolume, now);
+
+    this.dryGain = this.ctx.createGain();
+    this.dryGain.gain.setValueAtTime(0.82, now);
+
+    this.reverbGain = this.ctx.createGain();
+    this.reverbGain.gain.setValueAtTime(this.caveReverb, now);
+
+    this.convolver = this.ctx.createConvolver();
+    this.convolver.buffer = this.createCaveImpulseResponse(1.85);
+
+    this.masterGain.connect(this.dryGain);
+    this.dryGain.connect(this.compressor);
+
+    this.masterGain.connect(this.convolver);
+    this.convolver.connect(this.reverbGain);
+    this.reverbGain.connect(this.compressor);
+
+    this.compressor.connect(this.ctx.destination);
+
+    // Organic modal cavity pitches for the 3 jellyfish sub-species
+    // (Cyan 152 Hz, Pink 188 Hz, Blue 228 Hz — natural fluid cavity modes)
+    const basePitches = [152.0, 188.0, 228.0];
+    for (let i = 0; i < 3; i++) {
+      this.voices.push(this.createVoice(i, basePitches[i % basePitches.length]));
+    }
+
+    this.isStarted = true;
+    this.startedAtMs = performance.now();
+    updateAudioButtonUI();
+  }
+
+  createVoice(index, baseFreq) {
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // 1. Helical Stick-Slip Friction Generator (Chitinous/Silicate Stridulation)
+    const bufferSize = ctx.sampleRate * 2;
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.14;
+      b6 = white * 0.115926;
+    }
+
+    const noiseNode = ctx.createBufferSource();
+    noiseNode.buffer = noiseBuffer;
+    noiseNode.loop = true;
+
+    const frictionFilter = ctx.createBiquadFilter();
+    frictionFilter.type = 'bandpass';
+    frictionFilter.frequency.setValueAtTime(640 + index * 95, now);
+    frictionFilter.Q.setValueAtTime(6.2, now);
+
+    const frictionGain = ctx.createGain();
+    frictionGain.gain.setValueAtTime(0.0, now);
+
+    noiseNode.connect(frictionFilter);
+    frictionFilter.connect(frictionGain);
+    noiseNode.start();
+
+    // 2. Fluid-Chamber Helical Standing-Wave Resonators (Submerged Waterphone Modes)
+    const oscFund = ctx.createOscillator();
+    oscFund.type = 'sine';
+    oscFund.frequency.setValueAtTime(baseFreq, now);
+
+    const oscModal2 = ctx.createOscillator();
+    oscModal2.type = 'triangle';
+    oscModal2.frequency.setValueAtTime(baseFreq * 2.38, now);
+
+    const oscModal3 = ctx.createOscillator();
+    oscModal3.type = 'sine';
+    oscModal3.frequency.setValueAtTime(baseFreq * 3.72, now);
+
+    const modal2Gain = ctx.createGain();
+    modal2Gain.gain.setValueAtTime(0.32, now);
+    const modal3Gain = ctx.createGain();
+    modal3Gain.gain.setValueAtTime(0.14, now);
+
+    const cavityFilter = ctx.createBiquadFilter();
+    cavityFilter.type = 'bandpass';
+    cavityFilter.frequency.setValueAtTime(baseFreq * 1.65, now);
+    cavityFilter.Q.setValueAtTime(3.8, now);
+
+    const toneGain = ctx.createGain();
+    toneGain.gain.setValueAtTime(0.0, now);
+
+    oscFund.connect(cavityFilter);
+    oscModal2.connect(modal2Gain);
+    modal2Gain.connect(cavityFilter);
+    oscModal3.connect(modal3Gain);
+    modal3Gain.connect(cavityFilter);
+    cavityFilter.connect(toneGain);
+
+    oscFund.start();
+    oscModal2.start();
+    oscModal3.start();
+
+    // 3. Underwater Distance Absorption Filter + Stereo Spatial Panner
+    const waterFilter = ctx.createBiquadFilter();
+    waterFilter.type = 'lowpass';
+    waterFilter.frequency.setValueAtTime(2400, now);
+    waterFilter.Q.setValueAtTime(0.7, now);
+
+    const panner = (ctx.createStereoPanner) ? ctx.createStereoPanner() : null;
+    const voiceGain = ctx.createGain();
+    voiceGain.gain.setValueAtTime(0.28, now);
+
+    frictionGain.connect(waterFilter);
+    toneGain.connect(waterFilter);
+    waterFilter.connect(voiceGain);
+
+    if (panner) {
+      voiceGain.connect(panner);
+      panner.connect(this.masterGain);
+    } else {
+      voiceGain.connect(this.masterGain);
+    }
+
+    return {
+      index,
+      baseFreq,
+      noiseNode,
+      frictionFilter,
+      frictionGain,
+      oscFund,
+      oscModal2,
+      oscModal3,
+      cavityFilter,
+      toneGain,
+      waterFilter,
+      panner,
+      voiceGain
+    };
+  }
+
+  update(dt, t, jellyfishList, controlledIndex, camera, debugParams, season) {
+    if (!this.isStarted || !this.enabled) {
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.05);
+      }
+      return;
+    }
+
+    const now = this.ctx.currentTime;
+    this.masterGain.gain.setTargetAtTime(this.masterVolume, now, 0.05);
+    if (this.reverbGain) {
+      this.reverbGain.gain.setTargetAtTime(this.caveReverb, now, 0.06);
+    }
+
+    jellyfishList.forEach((jelly, i) => {
+      if (i >= this.voices.length) return;
+      const v = this.voices[i];
+      const state = jelly.state;
+
+      const uPos = state.vocalHelixProgress !== undefined ? state.vocalHelixProgress : 0.5;
+      const frictionSpeed = state.vocalFrictionSpeed || 0.25;
+      const frictionIntensity = state.vocalFrictionIntensity || 0.25;
+      const ridgePhase = state.vocalRidgePhase || 0.0;
+      const clampSpike = state.vocalClampSpike || 0.0;
+      const sonarExcite = state.vocalSonarExcite || 0.0;
+      const burstK = state.burstEnergy || 0.0;
+      const isPiloted = (controlledIndex === i);
+      const is1stPerson = (isPiloted && debugParams.cameraMode === '1ST_PERSON');
+
+      // Distance attenuation & underwater high-frequency absorption
+      const distToCam = jelly.root.position.distanceTo(camera.position);
+      let distFactor = is1stPerson ? 1.0 : (1.0 / (1.0 + distToCam * 0.0026));
+      distFactor = THREE.MathUtils.clamp(distFactor, 0.05, 1.0);
+      const waterCutoff = is1stPerson ? 4800 : THREE.MathUtils.clamp(4200 * Math.exp(-distToCam * 0.0036), 480, 4200);
+
+      // Stereo panning relative to camera
+      if (v.panner) {
+        if (is1stPerson) {
+          v.panner.pan.setTargetAtTime(0.0, now, 0.05);
+        } else {
+          const camFwd = new THREE.Vector3();
+          camera.getWorldDirection(camFwd);
+          const camRight = new THREE.Vector3().crossVectors(camFwd, camera.up).normalize();
+          const toJelly = new THREE.Vector3().subVectors(jelly.root.position, camera.position).normalize();
+          const panVal = THREE.MathUtils.clamp(toJelly.dot(camRight) * 1.3, -0.9, 0.9);
+          v.panner.pan.setTargetAtTime(panVal, now, 0.08);
+        }
+      }
+
+      // Winter seasonal dormancy drop
+      const isAwake = (state.isPiloted || state.disturbedTime > 0);
+      const dormantK = (typeof season !== 'undefined' ? season.dormancyFactor : 0.0) * (isAwake ? 0.0 : 1.0);
+      const seasonPitchMultiplier = THREE.MathUtils.lerp(1.0, 0.68, dormantK);
+      const seasonVolumeMultiplier = THREE.MathUtils.lerp(1.0, 0.30, dormantK);
+
+      // Chamber pitch glides as the nodule shifts the sub-cavity lengths along the helix (uPos in [0.06, 0.94])
+      const posPitchFactor = 0.84 + 0.36 * uPos;
+      const speedBend = 1.0 + Math.min(0.45, frictionSpeed * 0.14) + burstK * 0.38 + sonarExcite * 0.35 - clampSpike * 0.22;
+      const targetFundFreq = THREE.MathUtils.clamp(v.baseFreq * posPitchFactor * speedBend * seasonPitchMultiplier, 75, 620);
+
+      // Helical ridge stridulation micro-pulse envelope (tactile coil-crossing texture)
+      const ridgePulse = 0.38 + 0.62 * Math.pow(Math.sin(ridgePhase * Math.PI), 2.0);
+      const targetFrictionFreq = THREE.MathUtils.clamp(480 + frictionSpeed * 540 + burstK * 750 + clampSpike * 900, 320, 3000);
+
+      // Gains driven directly by nodule sliding friction intensity
+      const activeMotion = THREE.MathUtils.clamp(frictionIntensity * 0.95, 0.02, 1.8);
+      const targetFrictionGain = (0.012 + activeMotion * 0.14 * ridgePulse * this.frictionRatio + clampSpike * 0.12)
+        * distFactor * seasonVolumeMultiplier * (is1stPerson ? 1.35 : 1.0);
+      const targetToneGain = (0.022 + activeMotion * 0.17 * this.cavityResonance + sonarExcite * 0.11)
+        * distFactor * seasonVolumeMultiplier * (is1stPerson ? 1.45 : 1.0);
+
+      v.frictionFilter.frequency.setTargetAtTime(targetFrictionFreq, now, 0.035);
+      v.frictionGain.gain.setTargetAtTime(targetFrictionGain, now, 0.025);
+
+      v.oscFund.frequency.setTargetAtTime(targetFundFreq, now, 0.045);
+      v.oscModal2.frequency.setTargetAtTime(targetFundFreq * 2.38, now, 0.045);
+      v.oscModal3.frequency.setTargetAtTime(targetFundFreq * 3.72, now, 0.045);
+      v.cavityFilter.frequency.setTargetAtTime(targetFundFreq * 1.65, now, 0.045);
+      v.toneGain.gain.setTargetAtTime(targetToneGain, now, 0.04);
+
+      v.waterFilter.frequency.setTargetAtTime(waterCutoff, now, 0.06);
+      v.voiceGain.gain.setTargetAtTime(isPiloted ? 0.60 : 0.30, now, 0.06);
+    });
+  }
+}
+
+const helicalAudio = new HelicalResonanceAudioEngine();
+window.helicalAudio = helicalAudio;
+
+function updateAudioButtonUI() {
+  const audioBtn = document.getElementById('audio-toggle-btn');
+  const audioPip = document.getElementById('audio-pip');
+  const audioText = document.getElementById('audio-btn-text');
+  if (!audioBtn || !audioPip || !audioText) return;
+  if (!helicalAudio.isStarted) {
+    audioBtn.classList.add('is-active');
+    audioPip.className = 'pip amber';
+    audioText.textContent = '螺旋發聲: 待啟動 [M]';
+  } else {
+    audioBtn.classList.toggle('is-active', helicalAudio.enabled);
+    audioPip.className = 'pip ' + (helicalAudio.enabled ? 'cyan' : '');
+    audioText.textContent = `螺旋發聲: ${helicalAudio.enabled ? '開' : '靜音'} [M]`;
+  }
+}
+
+// Initialize and resume audio on first user gesture
+const initAudioOnUserGesture = () => {
+  const ctx = getSharedAudioContext();
+  if (ctx && ctx.state === 'suspended') {
+    ctx.resume();
+  }
+  if (helicalAudio && !helicalAudio.isStarted) {
+    helicalAudio.start();
+  }
+  updateAudioButtonUI();
+};
+window.addEventListener('pointerdown', initAudioOnUserGesture, { passive: true });
+window.addEventListener('keydown', initAudioOnUserGesture, { passive: true });
+window.addEventListener('touchstart', initAudioOnUserGesture, { passive: true });
+
+// -------------------------------------------------------------
+// Burst Button & Overdrive Interaction
+// (Styled after Demon's Souls f385403bdcdefd073a1aadb78dd4977a.jpg)
+// -------------------------------------------------------------
+
+// -------------------------------------------------------------
+// Subterranean Karst Season System (夏季豐水暖季 vs 冬季枯水寒季)
+// -------------------------------------------------------------
+const SEASON = {
+  mode: 'summer', // 'summer' | 'winter'
+  autoCycle: true,
+  cycleTimer: 0,
+  cycleDuration: 45.0, // 45 seconds per season
+  waterLevelProgress: 1.0, // 1.0 = Summer (Full), 0.0 = Winter (Half)
+  dormancyFactor: 0.0,
+  waterSurfaceY: 190.0,
+  targetWaterSurfaceY: 190.0
+};
+
+const seasonBadge = document.getElementById('season-badge');
+const seasonTelemetry = document.getElementById('season-telemetry');
+const seasonSummerBtn = document.getElementById('season-summer-btn');
+const seasonWinterBtn = document.getElementById('season-winter-btn');
+const seasonAutoBtn = document.getElementById('season-auto-btn');
+
+function setSeasonMode(mode) {
+  SEASON.mode = mode;
+  if (mode === 'summer') {
+    SEASON.targetWaterSurfaceY = 190.0;
+    seasonBadge.textContent = '✦ 夏季 · 豐水暖季 ✦';
+    seasonBadge.className = 'season-badge';
+    seasonTelemetry.textContent = '水位: 100% · 生態繁衍活躍中';
+    seasonSummerBtn.classList.add('is-active');
+    seasonWinterBtn.classList.remove('is-active');
+    playSeasonSound(true);
+    flashActionPrompt('✦ 步 入 豐 水 暖 季 · 水 位 滿 溢 ｜ 生 物 繁 衍 繁 盛 ✦');
+  } else {
+    SEASON.targetWaterSurfaceY = -25.0; // Water drops by half!
+    seasonBadge.textContent = '✦ 冬季 · 枯水寒季 ✦';
+    seasonBadge.className = 'season-badge winter';
+    seasonTelemetry.textContent = '水位: 50% · 生物半休眠狀態';
+    seasonSummerBtn.classList.remove('is-active');
+    seasonWinterBtn.classList.add('is-active');
+    playSeasonSound(false);
+    flashActionPrompt('✦ 步 入 枯 水 寒 季 · 水 位 降 半 ｜ 生 物 進 入 半 休 眠 ✦');
+  }
+}
+
+function toggleAutoSeasonCycle() {
+  SEASON.autoCycle = !SEASON.autoCycle;
+  seasonAutoBtn.classList.toggle('is-active', SEASON.autoCycle);
+  seasonAutoBtn.querySelector('.pip').className = 'pip ' + (SEASON.autoCycle ? 'cyan' : '');
+  seasonAutoBtn.innerHTML = `<span class="pip ${SEASON.autoCycle ? 'cyan' : ''}"></span> 循環: ${SEASON.autoCycle ? '開' : '關'} [7]`;
+}
+
+function toggleAudioVoice() {
+  if (!helicalAudio.isStarted) {
+    helicalAudio.start();
+    helicalAudio.enabled = true;
+  } else if (performance.now() - (helicalAudio.startedAtMs || 0) < 250) {
+    // First user gesture already unlocked AudioContext; keep enabled instead of muting immediately
+    helicalAudio.enabled = true;
+  } else {
+    helicalAudio.enabled = !helicalAudio.enabled;
+  }
+  updateAudioButtonUI();
+  flashActionPrompt(helicalAudio.enabled ? '✦ 螺 旋 摩 擦 共 振 發 聲 器 ： 啟 動 ✦' : '✦ 螺 旋 摩 擦 共 振 發 聲 器 ： 靜 音 ✦');
+}
+
+const audioToggleBtn = document.getElementById('audio-toggle-btn');
+if (audioToggleBtn) {
+  audioToggleBtn.addEventListener('click', toggleAudioVoice);
+}
+
+seasonSummerBtn.addEventListener('click', () => { setSeasonMode('summer'); });
+seasonWinterBtn.addEventListener('click', () => { setSeasonMode('winter'); });
+seasonAutoBtn.addEventListener('click', toggleAutoSeasonCycle);
+
+// Proximity Breeding Check in Summer
+function checkSeasonalBreeding(dt, t) {
+  if (SEASON.waterLevelProgress < 0.70) return; // Only in full-water Summer!
+
+  // 1. Jellyfish Proximity Courtship
+  for (let i = 0; i < jellyfishList.length; i++) {
+    const jA = jellyfishList[i];
+    jA.state.breedCooldown = Math.max(0, (jA.state.breedCooldown || 0) - dt);
+
+    for (let k = i + 1; k < jellyfishList.length; k++) {
+      const jB = jellyfishList[k];
+      jB.state.breedCooldown = Math.max(0, (jB.state.breedCooldown || 0) - dt);
+
+      if (jA.state.breedCooldown <= 0 && jB.state.breedCooldown <= 0) {
+        const dist = jA.state.pos.distanceTo(jB.state.pos);
+        if (dist < 95.0) {
+          triggerBreedingEvent(jA, jB, 'jellyfish');
+          jA.state.breedCooldown = 35.0;
+          jB.state.breedCooldown = 35.0;
+        }
+      }
+    }
+  }
+
+  // 2. Peat Worm Proximity Courtship
+  for (let i = 0; i < peatWorms.length; i++) {
+    const wA = peatWorms[i];
+    wA.state.breedCooldown = Math.max(0, (wA.state.breedCooldown || 0) - dt);
+
+    for (let k = i + 1; k < peatWorms.length; k++) {
+      const wB = peatWorms[k];
+      wB.state.breedCooldown = Math.max(0, (wB.state.breedCooldown || 0) - dt);
+
+      if (wA.state.breedCooldown <= 0 && wB.state.breedCooldown <= 0) {
+        const dist = wA.state.pos.distanceTo(wB.state.pos);
+        if (dist < 65.0) {
+          triggerBreedingEvent(wA, wB, 'worm');
+          wA.state.breedCooldown = 28.0;
+          wB.state.breedCooldown = 28.0;
+        }
+      }
+    }
+  }
+}
+
+function triggerBreedingEvent(c1, c2, species) {
+  c1.burst();
+  c2.burst();
+  playSpawningSound();
+
+  const mid = c1.state.pos.clone().add(c2.state.pos).multiplyScalar(0.5);
+  spawnCourtshipSpores(mid, species === 'jellyfish' ? 0x67e8f9 : 0x34d399);
+
+  if (species === 'jellyfish') {
+    flashActionPrompt('✦ 豐 水 暖 季 · 雙 羽 水 母 觸 發 求 偶 繁 衍 ✦');
+  } else {
+    flashActionPrompt('✦ 豐 水 暖 季 · 泥 炭 蠕 蟲 群 體 繁 衍 繁 盛 ✦');
+  }
+}
+
+function disturbNearbyCreatures(epicenter, radius) {
+  jellyfishList.forEach(j => {
+    if (j.state.pos.distanceTo(epicenter) < radius) {
+      j.state.disturbedTime = 8.0;
+      j.state.vocalSonarExcite = Math.max(j.state.vocalSonarExcite, 0.80);
+      j.state.aiResponseTimer = Math.max(j.state.aiResponseTimer, 2.8);
+    }
+  });
+  peatWorms.forEach(w => {
+    if (w.state.pos.distanceTo(epicenter) < radius) {
+      w.state.disturbedTime = 8.0;
+    }
+  });
+}
+
+
+// -------------------------------------------------------------
+// Creature Pilot Controller & Switching System (SimonDev Pattern)
+// -------------------------------------------------------------
+let controlledJellyIndex = -1; // -1 = Free Orbit Cam, 0 = Cyan, 1 = Pink, 2 = Blue
+
+const pilotBadge = document.getElementById('pilot-badge');
+const actionPrompt = document.getElementById('action-prompt');
+const actionAlertText = document.getElementById('action-alert-text');
+const uiActionLayer = document.getElementById('ui-action-layer') || document.querySelector('.ui-layer');
+
+const camFreeBtn = document.getElementById('cam-free-btn');
+const pilotCyanBtn = document.getElementById('pilot-cyan-btn');
+const pilotPinkBtn = document.getElementById('pilot-pink-btn');
+const pilotBlueBtn = document.getElementById('pilot-blue-btn');
+const viewToggleBtn = document.getElementById('view-toggle-btn');
+const viewBtnText = document.getElementById('view-btn-text');
+const selectorBtns = [camFreeBtn, pilotCyanBtn, pilotPinkBtn, pilotBlueBtn];
+
+const ambushBtn = document.getElementById('ambush-btn');
+const ambushBtnMain = document.getElementById('ambush-btn-main');
+const ambushBtnSub = document.getElementById('ambush-btn-sub');
+const clampBtn = document.getElementById('clamp-btn');
+const sonarBtn = document.getElementById('sonar-btn');
+
+function updateAmbushButtonUI(isAmbushed) {
+  if (isAmbushed) {
+    ambushBtnMain.textContent = 'DETACH AMBUSH';
+    ambushBtnSub.textContent = '✦ 解 除 伏 擊 · 離 壁 ✦';
+    ambushBtn.classList.add('is-active');
+  } else {
+    ambushBtnMain.textContent = 'WALL AMBUSH';
+    ambushBtnSub.textContent = '✦ 貼 壁 埋 伏 ✦';
+    ambushBtn.classList.remove('is-active');
+  }
+}
+
+function updateViewModeUI() {
+  const is1st = (debugParams.cameraMode === '1ST_PERSON');
+  if (viewBtnText) {
+    viewBtnText.textContent = is1st ? '視角: 第1人稱 [V]' : '視角: 第3人稱 [V]';
+  }
+  if (viewToggleBtn) {
+    viewToggleBtn.classList.toggle('is-active', is1st);
+  }
+}
+
+function toggleViewMode() {
+  debugParams.cameraMode = (debugParams.cameraMode === '3RD_PERSON' ? '1ST_PERSON' : '3RD_PERSON');
+  updateViewModeUI();
+}
+
+function flashActionPrompt(msg) {
+  actionPrompt.classList.remove('hide');
+  actionAlertText.textContent = msg;
+  setTimeout(() => {
+    if (controlledJellyIndex < 0 || jellyfishList[controlledJellyIndex]?.state.mode !== 'ambush') {
+      actionPrompt.classList.add('hide');
+    }
+  }, 2400);
+}
+
+// SimonDev Unified Camera Controller
+const cameraController = {
+  currentPos: new THREE.Vector3(0, 20, 500),
+  currentLookAt: new THREE.Vector3(0, 0, 0),
+  initialized: false,
+
+  update(dt, jelly) {
+    const jPos = jelly.state.pos;
+    const jQuat = jelly.root.quaternion;
+
+    // True heading vector (creature Y-axis in model frame is forward swim heading)
+    const fwd = new THREE.Vector3(0, 1, 0).applyQuaternion(jQuat).normalize();
+    // Up vector in creature reference frame (perpendicular to heading)
+    let up = new THREE.Vector3(0, 0, -1).applyQuaternion(jQuat).normalize();
+    if (Math.abs(fwd.y) > 0.96) {
+      up = new THREE.Vector3(0, 0, fwd.y > 0 ? -1 : 1);
+    }
+    const right = new THREE.Vector3().crossVectors(fwd, up).normalize();
+    up.crossVectors(right, fwd).normalize();
+
+    let idealPos = new THREE.Vector3();
+    let idealLookAt = new THREE.Vector3();
+
+    if (jelly.state.mode === 'ambush') {
+      // Clinging to rock wall: keep the camera on the open-cavern side of the wall, never outside it
+      const outNorm = jelly.state.ambushNormal;
+      idealPos.copy(jPos).addScaledVector(outNorm, -215).add(new THREE.Vector3(0, 36, 0));
+      idealLookAt.copy(jPos);
+    } else if (debugParams.cameraMode === '1ST_PERSON') {
+      // 1st Person Cockpit POV (第一人稱核心視角):
+      // Positioned right at the front bioluminescent optic node looking straight out through the translucent bell!
+      idealPos.copy(jPos).addScaledVector(fwd, 16.0).addScaledVector(up, 6.0);
+      idealLookAt.copy(jPos).addScaledVector(fwd, 250.0);
+    } else {
+      // 3rd Person Follow Camera (SimonDev pattern):
+      // Behind creature at optimal distance and elevated slightly above wake
+      idealPos.copy(jPos).addScaledVector(fwd, -debugParams.chaseDistance).addScaledVector(up, debugParams.chaseHeight);
+      idealLookAt.copy(jPos).addScaledVector(fwd, 40.0);
+    }
+
+    if (!this.initialized) {
+      this.currentPos.copy(idealPos);
+      this.currentLookAt.copy(idealLookAt);
+      this.initialized = true;
+    }
+
+    // Frame-rate independent exponential smoothing
+    if (debugParams.cameraMode === '1ST_PERSON' && jelly.state.mode !== 'ambush') {
+      const tFast = 1.0 - Math.exp(-24.0 * dt);
+      this.currentPos.lerp(idealPos, tFast);
+      this.currentLookAt.lerp(idealLookAt, tFast);
+    } else {
+      const tSmooth = 1.0 - Math.exp(-debugParams.cameraDamping * dt);
+      this.currentPos.lerp(idealPos, tSmooth);
+      this.currentLookAt.lerp(idealLookAt, tSmooth);
+    }
+
+    constrainCameraToCavern(this.currentPos);
+    camera.position.copy(this.currentPos);
+    camera.lookAt(this.currentLookAt);
+  }
+};
+
+function setControlledJellyfish(index) {
+  controlledJellyIndex = index;
+
+  // Reset piloted flags
+  jellyfishList.forEach((j, i) => {
+    j.state.isPiloted = (i === index);
+  });
+
+  selectorBtns.forEach((btn, i) => {
+    btn.classList.toggle('is-active', (index === -1 && i === 0) || (index === i - 1));
+  });
+
+  if (index === -1) {
+    // 0 State: Free Observer Camera -> Hide right action buttons deck!
+    if (uiActionLayer) uiActionLayer.classList.add('is-hidden');
+
+    controls.enabled = true;
+    controls.target.copy(cameraController.currentLookAt);
+    controls.update();
+
+    pilotBadge.textContent = 'OBSERVER · 全 景 自 律 巡 弋';
+    pilotBadge.className = 'pilot-badge';
+    actionPrompt.classList.add('hide');
+    updateAmbushButtonUI(false);
+  } else {
+    // Piloting Jellyfish 1, 2, or 3 -> Show right action buttons deck!
+    if (uiActionLayer) uiActionLayer.classList.remove('is-hidden');
+
+    controls.enabled = false;
+    cameraController.initialized = false; // re-anchor camera to selected creature
+
+    const names = ['✦ 天 青 水 母 · PILOT MODE ✦', '✦ 幽 粉 水 母 · PILOT MODE ✦', '✦ 湛 藍 水 母 · PILOT MODE ✦'];
+    pilotBadge.textContent = names[index];
+    pilotBadge.className = 'pilot-badge piloted';
+
+    const activeJelly = jellyfishList[index];
+    if (activeJelly) {
+      updateAmbushButtonUI(activeJelly.state.mode === 'ambush');
+    }
+  }
+}
+
+camFreeBtn.addEventListener('click', () => setControlledJellyfish(-1));
+pilotCyanBtn.addEventListener('click', () => setControlledJellyfish(0));
+pilotPinkBtn.addEventListener('click', () => setControlledJellyfish(1));
+pilotBlueBtn.addEventListener('click', () => setControlledJellyfish(2));
+
+// Right-mouse drag steering: direct yaw/pitch control while piloting (more responsive than keyboard-only)
+let pilotMouseSteering = false;
+let pilotMouseLastX = 0;
+let pilotMouseLastY = 0;
+
+renderer.domElement.addEventListener('contextmenu', e => {
+  if (controlledJellyIndex >= 0) e.preventDefault();
+});
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (controlledJellyIndex < 0 || e.button !== 2) return;
+  pilotMouseSteering = true;
+  pilotMouseLastX = e.clientX;
+  pilotMouseLastY = e.clientY;
+  if (renderer.domElement.setPointerCapture) {
+    renderer.domElement.setPointerCapture(e.pointerId);
+  }
+  e.preventDefault();
+});
+
+addEventListener('pointermove', e => {
+  if (!pilotMouseSteering || controlledJellyIndex < 0) return;
+  const jelly = jellyfishList[controlledJellyIndex];
+  if (!jelly) return;
+  const dx = e.clientX - pilotMouseLastX;
+  const dy = e.clientY - pilotMouseLastY;
+  pilotMouseLastX = e.clientX;
+  pilotMouseLastY = e.clientY;
+  jelly.state.headingAngle -= dx * 0.0034;
+  jelly.state.pitchAngle = THREE.MathUtils.clamp(
+    jelly.state.pitchAngle - dy * 0.0030,
+    -1.2, 1.2
+  );
+  jelly.state.pitchHoldTime = 0.55;
+});
+
+function stopPilotMouseSteering() {
+  pilotMouseSteering = false;
+}
+addEventListener('pointerup', stopPilotMouseSteering);
+addEventListener('pointercancel', stopPilotMouseSteering);
+
+// Ambush, Clamp, Sonar trigger helpers
+function triggerAmbush() {
+  const activeJelly = controlledJellyIndex >= 0 ? jellyfishList[controlledJellyIndex] : jellyfishList[0];
+  const isAmbushed = activeJelly.toggleAmbush();
+  if (isAmbushed) {
+    pilotBadge.textContent = '✦ 岩 壁 埋 伏 中 · AMBUSH CLING ✦';
+    pilotBadge.className = 'pilot-badge ambush';
+  } else if (controlledJellyIndex >= 0) {
+    pilotBadge.className = 'pilot-badge piloted';
+  }
+}
+
+function triggerClampAction() {
+  const activeJelly = controlledJellyIndex >= 0 ? jellyfishList[controlledJellyIndex] : jellyfishList[0];
+  if (!activeJelly) return;
+  activeJelly.triggerClamp();
+  // Nearby companions answer the predatory strike with their own helical voices
+  disturbNearbyCreatures(activeJelly.state.pos, 300);
+}
+
+let sonarActiveTime = 0;
+function triggerSonarAction() {
+  const activeJelly = controlledJellyIndex >= 0 ? jellyfishList[controlledJellyIndex] : jellyfishList[0];
+  if (!activeJelly) return;
+
+  sonarRingMesh.position.copy(activeJelly.state.pos);
+  sonarRingMesh.scale.set(1, 1, 1);
+  sonarRingMesh.visible = true;
+  sonarRingMat.uniforms.uProgress.value = 0.0;
+  sonarRingMat.uniforms.uColor.value.setHex(activeJelly.palette.primaryGlow);
+  sonarActiveTime = clock.elapsedTime;
+  activeJelly.state.vocalSonarExcite = 1.0;
+
+  // Bioluminescent Sonar Resonance: awaken and excite creatures in dark water
+  disturbNearbyCreatures(activeJelly.state.pos, 380);
+  peatWorms.forEach(w => {
+    if (w.state && w.state.pos) {
+      const dist = w.state.pos.distanceTo(activeJelly.state.pos);
+      if (dist < 340) {
+        w.burst();
+      }
+    }
+  });
+
+  playSonarSound();
+}
+
+ambushBtn.addEventListener('click', triggerAmbush);
+clampBtn.addEventListener('click', triggerClampAction);
+sonarBtn.addEventListener('click', triggerSonarAction);
+
+// Global Keyboard Handler for Pilot controls & Hotkeys
+const keysPressed = {};
+addEventListener('keydown', e => {
+  keysPressed[e.code] = true;
+
+  // Number Keys 0..3: Switch Jellyfish
+  if (e.code === 'Digit0' || e.code === 'Escape') {
+    setControlledJellyfish(-1);
+  } else if (e.code === 'Digit1') {
+    setControlledJellyfish(0);
+  } else if (e.code === 'Digit2') {
+    setControlledJellyfish(1);
+  } else if (e.code === 'Digit3') {
+    setControlledJellyfish(2);
+  } else if (e.code === 'KeyE') {
+    triggerAmbush();
+  } else if (e.code === 'KeyF') {
+    triggerClampAction();
+  } else if (e.code === 'KeyQ') {
+    triggerSonarAction();
+  } else if (e.code === 'KeyC') {
+    spawnFood();
+  } else if (e.code === 'KeyV') {
+    toggleViewMode();
+  } else if (e.code === 'KeyM') {
+    toggleAudioVoice();
+  } else if (e.code === 'KeyH') {
+    gui.show(gui._hidden);
+  } else if (e.code === 'Digit8') {
+    setSeasonMode('summer');
+  } else if (e.code === 'Digit9') {
+    setSeasonMode('winter');
+  } else if (e.code === 'Digit7') {
+    toggleAutoSeasonCycle();
+  }
+});
+
+viewToggleBtn.addEventListener('click', toggleViewMode);
+
+addEventListener('keyup', e => {
+  keysPressed[e.code] = false;
+});
+
+// Click on canvas for Predatory Clamp when in pilot mode
+addEventListener('click', e => {
+  if (controlledJellyIndex >= 0 && !e.target.closest('button')) {
+    triggerClampAction();
+  }
+});
+
+const burstBtn = document.getElementById('burst-btn');
+const btnMainText = document.getElementById('btn-text-main');
+const btnSubText = document.getElementById('btn-text-sub');
+const flashEl = document.getElementById('flash');
+
+let burstActiveTimeout = null;
+
+function triggerBurst() {
+  jellyfishList.forEach(j => { j.burst(); j.state.disturbedTime = 8.0; });
+  peatWorms.forEach(w => { w.burst(); w.state.disturbedTime = 8.0; });
+  playBurstSound();
+
+  // UI button animations & text flare
+  burstBtn.classList.remove('is-firing');
+  void burstBtn.offsetWidth;
+  burstBtn.classList.add('is-firing');
+  burstBtn.classList.add('is-active');
+
+  btnMainText.textContent = 'OVERDRIVE ACTIVE';
+  btnSubText.textContent = '✦ 暴 衝 激 泳 中 ✦';
+
+  flashEl.classList.remove('fire');
+  void flashEl.offsetWidth;
+  flashEl.classList.add('fire');
+
+  if (burstActiveTimeout) clearTimeout(burstActiveTimeout);
+  burstActiveTimeout = setTimeout(() => {
+    burstBtn.classList.remove('is-active');
+    btnMainText.textContent = 'BURST OVERDRIVE';
+    btnSubText.textContent = '✦ 暴 衝 噴 流 ✦';
+  }, 4800);
+}
+
+burstBtn.addEventListener('click', triggerBurst);
+addEventListener('keydown', e => {
+  if (e.code === 'Space') e.preventDefault();
+  // While piloting, Space is reserved for ascending; B is the burst hotkey.
+  if (e.code === 'KeyB' || (e.code === 'Space' && controlledJellyIndex < 0)) {
+    e.preventDefault();
+    triggerBurst();
+  }
+});
+
+// Auto-trigger if URL params are present (for testing/shortcuts)
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.has('burst')) {
+  setTimeout(() => triggerBurst(), 500);
+}
+if (urlParams.has('pilot')) {
+  setTimeout(() => setControlledJellyfish(parseInt(urlParams.get('pilot'))), 350);
+}
+if (urlParams.has('sonar')) {
+  setTimeout(() => triggerSonarAction(), 600);
+}
+if (urlParams.has('ambush')) {
+  setTimeout(() => triggerAmbush(), 600);
+}
+
+window.THREE = THREE;
+window.SEASON = SEASON;
+window.debugParams = debugParams;
+window.jellyfishList = jellyfishList;
+window.peatWorms = peatWorms;
+window.activeSpores = activeSpores;
+window.checkSeasonalBreeding = checkSeasonalBreeding;
+window.spawnCourtshipSpores = spawnCourtshipSpores;
+window.spawnBreedingSpores = spawnCourtshipSpores;
+
+const gui = new GUI({ title: '✦ 暗河生態系 Debug 面板 [H] ✦', width: 285 });
+gui.domElement.style.position = 'fixed';
+gui.domElement.style.top = '72px';
+gui.domElement.style.left = '16px';
+gui.domElement.style.zIndex = '35';
+
+const fCam = gui.addFolder('🎮 遊戲視角控制 (SimonDev)');
+fCam.add(debugParams, 'cameraMode', ['3RD_PERSON', '1ST_PERSON']).name('視角模式 [V]').listen().onChange(() => updateViewModeUI());
+fCam.add(debugParams, 'chaseDistance', 80, 420, 5).name('3人稱跟隨距離');
+fCam.add(debugParams, 'chaseHeight', 10, 160, 2).name('3人稱仰角高度');
+fCam.add(debugParams, 'cameraDamping', 1.0, 20.0, 0.5).name('相機阻尼平滑度');
+
+const fAmbush = gui.addFolder('🪸 岩壁伏擊扁平形變');
+fAmbush.add(debugParams, 'flattenRatio', 0.08, 0.45, 0.01).name('傘體壓縮扁度');
+fAmbush.add(debugParams, 'flattenSpread', 1.1, 2.0, 0.05).name('徑向吸盤擴張');
+fAmbush.add(debugParams, 'detachImpulse', 1.5, 6.0, 0.1).name('離壁衝量');
+
+const fSeason = gui.addFolder('🍂 地下水文季節系統 (Season)');
+fSeason.add(SEASON, 'mode', ['summer', 'winter']).name('季節狀態').listen().onChange(m => setSeasonMode(m));
+fSeason.add(SEASON, 'autoCycle').name('自動季節循環 [7]').listen();
+fSeason.add(SEASON, 'cycleDuration', 15, 120, 5).name('季節時長 (秒)');
+
+const fEnv = gui.addFolder('🌊 溶洞環境與微光');
+fEnv.add(debugParams, 'bloomStrength', 0.1, 1.8, 0.02).name('泛光強度').onChange(v => { bloomPass.strength = v; });
+fEnv.add(debugParams, 'causticsSpeed', 0.1, 3.0, 0.1).name('水波速度');
+
+const fAudio = gui.addFolder('🔊 螺旋摩擦共振發聲器 (IMG_2815.jpg)');
+fAudio.add(helicalAudio, 'masterVolume', 0.0, 1.0, 0.05).name('共振主音量');
+fAudio.add(helicalAudio, 'frictionRatio', 0.1, 2.5, 0.1).name('音銼摩擦質感');
+fAudio.add(helicalAudio, 'cavityResonance', 0.2, 3.0, 0.1).name('流體空腔共振');
+fAudio.add(helicalAudio, 'caveReverb', 0.0, 0.9, 0.05).name('溶洞水聲殘響');
+fAudio.add(helicalAudio, 'enabled').name('發聲總開關 [M]').listen().onChange(() => updateAudioButtonUI());
+
+// -------------------------------------------------------------
+// Main Render Loop
+// -------------------------------------------------------------
+function renderLoop() {
+  requestAnimationFrame(renderLoop);
+
+  const dt = Math.min(clock.getDelta(), 0.033);
+  const t = clock.elapsedTime;
+
+  // 1. Process Pilot Inputs for the Active Jellyfish
+  if (controlledJellyIndex >= 0 && jellyfishList[controlledJellyIndex]) {
+    const jelly = jellyfishList[controlledJellyIndex];
+    let fwd = 0;
+    if (keysPressed['KeyW'] || keysPressed['ArrowUp']) fwd += 1.0;
+    if (keysPressed['KeyS'] || keysPressed['ArrowDown']) fwd -= 0.6;
+
+    let turn = 0;
+    if (keysPressed['KeyA'] || keysPressed['ArrowLeft']) turn += 1.0;
+    if (keysPressed['KeyD'] || keysPressed['ArrowRight']) turn -= 1.0;
+
+    let pitch = 0;
+    if (keysPressed['KeyR'] || keysPressed['ShiftLeft'] || keysPressed['ShiftRight']) pitch -= 1.0; // dive
+    if (keysPressed['Space']) pitch += 0.8; // ascend
+
+    jelly.state.inputKeys = { forward: fwd, turn, pitch };
+
+    // Wall proximity detection prompt
+    const wallCheck = getNearestWallSurface(jelly.state.pos);
+    if (jelly.state.mode === 'ambush') {
+      actionPrompt.classList.remove('hide');
+      actionAlertText.textContent = '✦ 岩 壁 埋 伏 中 · [F/點擊] 夾 爪 突 襲 ｜ [E/WASD] 離 壁 ✦';
+    } else if (wallCheck.dist < 72) {
+      actionPrompt.classList.remove('hide');
+      actionAlertText.textContent = '✦ 靠 近 鐘 乳 石 壁 · 按 [E] 貼 壁 埋 伏 ✦';
+    } else {
+      actionPrompt.classList.add('hide');
+    }
+
+    // SimonDev Unified Camera Follow (3rd Person Chase / 1st Person Cockpit POV)
+    cameraController.update(dt, jelly);
+  } else {
+    // Free Orbit Controls (State 0: only update when not piloting creature)
+    controls.update();
+    constrainCameraToCavern(camera.position);
+    camera.lookAt(controls.target);
+  }
+
+  // 2. Animate Bio-Sonar Pulse Wave
+  if (sonarRingMesh.visible) {
+    const elapsed = t - sonarActiveTime;
+    const progress = Math.min(1.0, elapsed / 1.6);
+    sonarRingMat.uniforms.uProgress.value = progress;
+    const radius = 10.0 + progress * 380.0;
+    sonarRingMesh.scale.set(radius, radius, radius);
+    if (progress >= 1.0) {
+      sonarRingMesh.visible = false;
+    }
+  }
+
+
+  updateFoods(dt, t);
+
+  jellyfishList.forEach(j => j.update(dt));
+  jellyfishList.forEach(j => j.animate(t, dt));
+
+  // 3. Update Biomechanical Helical Friction Resonance Audio Engine (IMG_2815.jpg)
+  if (helicalAudio && helicalAudio.isStarted) {
+    helicalAudio.update(dt, t, jellyfishList, controlledJellyIndex, camera, debugParams, SEASON);
+  }
+
+  peatWorms.forEach(w => w.update(dt));
+  peatWorms.forEach(w => w.animate(t, dt));
+
+  let anyBurst = false;
+  jellyfishList.forEach(j => { if (j.isBursting()) anyBurst = true; });
+  peatWorms.forEach(w => { if (w.isBursting()) anyBurst = true; });
+
+  // Dynamically accelerate snow motes and expand bloom in burst mode
+  const targetMoteSpeed = anyBurst ? 2.6 : 1.0;
+  snowMat.uniforms.uSpeedMultiplier.value += (targetMoteSpeed - snowMat.uniforms.uSpeedMultiplier.value) * (1 - Math.exp(-3.0 * dt));
+  snowMat.uniforms.uTime.value = t;
+
+  const targetBloom = anyBurst ? 0.90 : 0.64;
+  bloomPass.strength += (targetBloom - bloomPass.strength) * (1 - Math.exp(-4.0 * dt));
+
+  
+  // Update Subterranean Hydrological Season System
+  if (SEASON.autoCycle) {
+    SEASON.cycleTimer += dt;
+    if (SEASON.cycleTimer >= SEASON.cycleDuration) {
+      SEASON.cycleTimer = 0;
+      setSeasonMode(SEASON.mode === 'summer' ? 'winter' : 'summer');
+    }
+  }
+
+  // Smooth Water Level & Dormancy Interpolation
+  const targetLevel = (SEASON.mode === 'summer' ? 1.0 : 0.0);
+  SEASON.waterLevelProgress += (targetLevel - SEASON.waterLevelProgress) * (1.0 - Math.exp(-1.6 * dt));
+  SEASON.waterSurfaceY = THREE.MathUtils.lerp(-25.0, 190.0, SEASON.waterLevelProgress);
+  SEASON.dormancyFactor = 1.0 - SEASON.waterLevelProgress;
+
+  waterSurfaceMesh.position.y = SEASON.waterSurfaceY;
+  waterSurfaceMat.uniforms.uTime.value = t;
+
+  cavernRockMat.uniforms.uTime.value = t;
+  cavernRockMat.uniforms.uWaterLevel.value = SEASON.waterSurfaceY;
+  cavernRockMat.uniforms.uWaterProgress.value = SEASON.waterLevelProgress;
+
+  crystalMaterials.forEach(m => { m.uniforms.uTime.value = t; });
+  updateBubbles(dt, t, anyBurst);
+
+  // Check Proximity Courtship Reproduction in Summer
+  checkSeasonalBreeding(dt, t);
+
+  // Update Courtship Spores
+  const spPos = sporeGeo.attributes.position;
+  const spCol = sporeGeo.attributes.color;
+  const spAlpha = sporeGeo.attributes.alpha;
+  for (let i = activeSpores.length - 1; i >= 0; i--) {
+    const sp = activeSpores[i];
+    sp.life -= dt * sp.decay;
+    sp.pos.addScaledVector(sp.vel, dt);
+    sp.vel.multiplyScalar(0.96);
+    if (sp.life <= 0) {
+      activeSpores.splice(i, 1);
+    }
+  }
+  for (let i = 0; i < SPORE_COUNT; i++) {
+    if (i < activeSpores.length) {
+      const sp = activeSpores[i];
+      spPos.setXYZ(i, sp.pos.x, sp.pos.y, sp.pos.z);
+      spCol.setXYZ(i, sp.color.r, sp.color.g, sp.color.b);
+      spAlpha.setX(i, sp.life);
+    } else {
+      spPos.setY(i, -9999);
+      spAlpha.setX(i, 0.0);
+    }
+  }
+  spPos.needsUpdate = true;
+  spCol.needsUpdate = true;
+  spAlpha.needsUpdate = true;
+
+  stats.begin();
+  composer.render();
+  stats.end();
+}
+
+// Fade out loading screen smoothly
+const loadEl = document.getElementById('loading');
+if (loadEl) {
+  loadEl.classList.add('hide');
+  setTimeout(() => { if (loadEl.parentNode) loadEl.parentNode.removeChild(loadEl); }, 200);
+}
+renderLoop();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  bloomPass.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
