@@ -276,6 +276,8 @@ canvas { display: block; }
   top: 18px;
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 40px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -309,7 +311,15 @@ canvas { display: block; }
 }
 .jelly-selector-row {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.jelly-selector-row .souls-tag-btn {
+  white-space: nowrap;
+  padding: 5px 11px;
+  font-size: 11px;
+  letter-spacing: 1.1px;
 }
 .souls-tag-btn {
   font-family: 'Cinzel', serif;
@@ -347,17 +357,66 @@ canvas { display: block; }
 .souls-tag-btn .pip.cyan { background: #06b6d4; box-shadow: 0 0 8px #06b6d4; }
 .souls-tag-btn .pip.pink { background: #f43f5e; box-shadow: 0 0 8px #f43f5e; }
 .souls-tag-btn .pip.blue { background: #3b82f6; box-shadow: 0 0 8px #3b82f6; }
+.souls-tag-btn .pip.amber { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+.souls-tag-btn .pip.frost { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+.souls-tag-btn .pip.emerald { background: #10b981; box-shadow: 0 0 8px #10b981; }
+
+/* Left Side Season Controller Deck (Demon's Souls Style) */
+.season-deck {
+  position: fixed;
+  left: 24px;
+  bottom: 180px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: auto;
+}
+.season-badge {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  color: #f59e0b;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+  background: rgba(2, 8, 20, 0.82);
+  padding: 4px 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  backdrop-filter: blur(8px);
+  transition: all 0.4s ease;
+}
+.season-badge.winter {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+}
+.season-telemetry {
+  font-family: 'Cinzel', Georgia, serif;
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  color: #94a3b8;
+  margin-left: 2px;
+  transition: color 0.4s ease;
+}
+.season-btn-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 3px;
+}
 
 /* Dynamic Action Alert */
 .action-prompt {
   position: fixed;
-  top: 80px;
+  top: 96px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
   pointer-events: none;
   transition: opacity 0.3s ease, transform 0.3s ease;
   opacity: 1;
+  white-space: nowrap;
 }
 .action-prompt.hide {
   opacity: 0;
@@ -429,6 +488,9 @@ canvas { display: block; }
     <button id="view-toggle-btn" class="souls-tag-btn" type="button" title="切換第 1 / 第 3 人稱遊戲視角 [V]">
       <span class="pip purple"></span> <span id="view-btn-text">視角: 第3人稱 [V]</span>
     </button>
+    <button id="audio-toggle-btn" class="souls-tag-btn is-active" type="button" title="開關螺旋摩擦共振發聲器 [M]">
+      <span class="pip cyan" id="audio-pip"></span> <span id="audio-btn-text">螺旋發聲: 待啟動 [M]</span>
+    </button>
   </div>
 </div>
 
@@ -436,11 +498,27 @@ canvas { display: block; }
   <span class="action-alert" id="action-alert-text">✦ 靠 近 溶 洞 岩 壁 · 按 [E] 貼 壁 埋 伏 ✦</span>
 </div>
 
+<!-- Left Side Season Controller Deck -->
+<div class="season-deck" id="season-deck">
+  <div class="season-badge" id="season-badge">✦ 夏季 · 豐水暖季 ✦</div>
+  <div class="season-telemetry" id="season-telemetry">水位: 100% · 生態繁衍活躍中</div>
+  <div class="season-btn-row">
+    <button id="season-summer-btn" class="souls-tag-btn is-active" type="button" title="切換為夏季豐水暖季 [8]">
+      <span class="pip amber"></span> 豐水夏 [8]
+    </button>
+    <button id="season-winter-btn" class="souls-tag-btn" type="button" title="切換為冬季枯水寒季 [9]">
+      <span class="pip frost"></span> 枯水冬 [9]
+    </button>
+    <button id="season-auto-btn" class="souls-tag-btn is-active" type="button" title="切換自動季節循環輪替 [7]">
+      <span class="pip cyan"></span> 循環 [7]
+    </button>
+  </div>
+</div>
+
 <div class="keys-legend">
-  <div><span>[1] [2] [3]</span> 切換水母 ｜ <span>[0/ESC]</span> 全景自由視角 ｜ <span>[V]</span> 1人稱/3人稱切換</div>
-  <div><span>[W/A/S/D]</span> 游動轉向 ｜ <span>[SHIFT/R]</span> 下潛俯衝 ｜ <span>[SPACE]</span> 暴衝噴流</div>
-  <div><span>[E]</span> 貼壁埋伏 / 離壁 ｜ <span>[F/點擊]</span> 夾爪突襲 ｜ <span>[Q]</span> 生物聲納光波</div>
-  <div><span>[H]</span> 顯示/隱藏 Debug 面板 ｜ <span>[C]</span> 投餌誘食</div>
+  <div><span>[1][2][3]</span> 操縱水母 ｜ <span>[0/ESC]</span> 自由視角 ｜ <span>[V]</span> 1/3人稱 ｜ <span>[8][9][7]</span> 季節週期</div>
+  <div><span>[W/A/S/D]</span> 游動轉向 ｜ <span>[右鍵拖曳]</span> 轉向俯仰 ｜ <span>[SHIFT/R]</span> 下潛 ｜ <span>[SPACE]</span> 上浮 ｜ <span>[B]</span> 暴衝 ｜ <span>[E]</span> 貼壁伏擊</div>
+  <div><span>[F/點擊]</span> 夾爪突襲 ｜ <span>[Q]</span> 生物聲納 ｜ <span>[C]</span> 投餌 ｜ <span>[M]</span> 螺旋發聲 ｜ <span>[H]</span> 除錯面板</div>
 </div>
 
 <div class="ui-layer is-hidden" id="ui-action-layer">
@@ -520,10 +598,14 @@ import GUI from 'three/addons/libs/lil-gui.module.min.js';
 
 const TAU = Math.PI * 2;
 
-// Spatial bounding volume for autonomous swimming
-const BOUNDS_XZ = 380;
-const BOUNDS_Y = 210;
+// Spatial bounding volume for autonomous swimming (~1.8x larger cavern range)
+const BOUNDS_XZ = 700;
+const BOUNDS_Y = 300;
 const MIN_SEPARATION = 165;
+const SOFT_BOUNDARY_FACTOR = 0.82;
+const CAMERA_SAFE_RADIUS = 745;
+const CAMERA_MIN_Y = -278;
+const CAMERA_MAX_Y = 300;
 
 const clock = new THREE.Clock();
 
@@ -558,27 +640,6 @@ const debugParams = {
   causticsSpeed: 1.0
 };
 
-const gui = new GUI({ title: '✦ 暗河生態系 Debug 面板 [H] ✦', width: 285 });
-gui.domElement.style.position = 'fixed';
-gui.domElement.style.top = '72px';
-gui.domElement.style.left = '16px';
-gui.domElement.style.zIndex = '35';
-
-const fCam = gui.addFolder('🎮 遊戲視角控制 (SimonDev)');
-fCam.add(debugParams, 'cameraMode', ['3RD_PERSON', '1ST_PERSON']).name('視角模式 [V]').listen().onChange(() => updateViewModeUI());
-fCam.add(debugParams, 'chaseDistance', 80, 420, 5).name('3人稱跟隨距離');
-fCam.add(debugParams, 'chaseHeight', 10, 160, 2).name('3人稱仰角高度');
-fCam.add(debugParams, 'cameraDamping', 1.0, 20.0, 0.5).name('相機阻尼平滑度');
-
-const fAmbush = gui.addFolder('🪸 岩壁伏擊扁平形變');
-fAmbush.add(debugParams, 'flattenRatio', 0.08, 0.45, 0.01).name('傘體壓縮扁度');
-fAmbush.add(debugParams, 'flattenSpread', 1.1, 2.0, 0.05).name('徑向吸盤擴張');
-fAmbush.add(debugParams, 'detachImpulse', 1.5, 6.0, 0.1).name('離壁衝量');
-
-const fEnv = gui.addFolder('🌊 溶洞環境與微光');
-fEnv.add(debugParams, 'bloomStrength', 0.1, 1.8, 0.02).name('泛光強度').onChange(v => { bloomPass.strength = v; });
-fEnv.add(debugParams, 'causticsSpeed', 0.1, 3.0, 0.1).name('水波速度');
-
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -609,9 +670,9 @@ composer.addPass(new OutputPass());
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
-controls.enablePan = true;
-controls.minDistance = 140;
-controls.maxDistance = 780;
+controls.enablePan = false;
+controls.minDistance = 120;
+controls.maxDistance = 620;
 controls.target.set(0, 10, 0);
 
 const hemiLight = new THREE.HemisphereLight(0x0a223a, 0x01050e, 0.65);
@@ -641,6 +702,8 @@ scene.add(waterPoolGlow);
 const cavernRockMat = new THREE.ShaderMaterial({
   uniforms: {
     uTime: { value: 0 },
+    uWaterLevel: { value: 190.0 },
+    uWaterProgress: { value: 1.0 },
     uColorBase: { value: new THREE.Color(0x030c1a) },    // Deep abyssal slate
     uColorRock: { value: new THREE.Color(0x0e2642) },    // Submerged wet limestone
     uColorPeat: { value: new THREE.Color(0x02060c) },    // Fermented peat bed
@@ -662,6 +725,8 @@ const cavernRockMat = new THREE.ShaderMaterial({
   `,
   fragmentShader: `
     uniform float uTime;
+    uniform float uWaterLevel;
+    uniform float uWaterProgress;
     uniform vec3 uColorBase;
     uniform vec3 uColorRock;
     uniform vec3 uColorPeat;
@@ -689,13 +754,17 @@ const cavernRockMat = new THREE.ShaderMaterial({
       float diff = max(dot(N, lightDir), 0.0);
       vec3 litCol = rockCol * (0.48 + diff * 0.72);
 
-      // Underwater caustic refraction ripples
+      // Underwater caustic refraction ripples (only beneath current water level)
+      float waterDepthMask = smoothstep(uWaterLevel + 16.0, uWaterLevel - 16.0, vWorldPos.y);
       float c1 = sin(vWorldPos.x * 0.028 + uTime * 0.8) * cos(vWorldPos.z * 0.028 + uTime * 0.65);
       float c2 = sin((vWorldPos.x * 0.6 - vWorldPos.z * 0.7) * 0.035 - uTime * 0.95);
       float caustic = pow(clamp(c1 + c2, 0.0, 1.0), 2.8);
-      // Caustic shimmers over rock surfaces and columns
       float causticMask = clamp(N.y * 0.5 + 0.55, 0.2, 1.0);
-      litCol += uColorCaustic * (caustic * 0.72 * causticMask);
+      litCol += uColorCaustic * (caustic * 0.72 * causticMask * waterDepthMask);
+
+      // Glowing waterline contact band where the water surface meets the cavern wall
+      float waterLine = 1.0 - smoothstep(6.0, 38.0, abs(vWorldPos.y - uWaterLevel));
+      litCol += uColorCaustic * (waterLine * 0.28 + waterLine * caustic * 0.45);
 
       // Wet rock specular reflection (glossy water sheen)
       vec3 viewDir = normalize(cameraPosition - vWorldPos);
@@ -1082,12 +1151,135 @@ const bubbleMat = new THREE.ShaderMaterial({
 const bubblePoints = new THREE.Points(bubbleGeo, bubbleMat);
 scene.add(bubblePoints);
 
+// Subterranean Karst Water Surface Plane (extended across the whole cavern, blended into the rock walls)
+const CAVERN_WATER_RADIUS = 900.0;
+const waterSurfaceGeo = new THREE.PlaneGeometry(1900, 1900, 96, 96);
+waterSurfaceGeo.rotateX(-Math.PI * 0.5);
+const waterSurfaceMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uColor: { value: new THREE.Color(0x38bdf8) },
+    uRadius: { value: CAVERN_WATER_RADIUS }
+  },
+  vertexShader: `
+    uniform float uTime;
+    uniform float uRadius;
+    varying vec2 vUv;
+    varying vec3 vWorldPos;
+    void main() {
+      vUv = uv;
+      vec3 p = position;
+      float radial = length(p.xz) / uRadius;
+      float rimWave = smoothstep(0.55, 1.0, radial);
+      p.y += sin(p.x * 0.026 + uTime * 1.05) * cos(p.z * 0.026 + uTime * 0.82) * (2.0 + rimWave * 3.2);
+      p.y += sin(length(p.xz) * 0.045 - uTime * 1.35) * rimWave * 2.4;
+      vec4 wp = modelMatrix * vec4(p, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform vec3 uColor;
+    uniform float uRadius;
+    varying vec2 vUv;
+    varying vec3 vWorldPos;
+    void main() {
+      float radial = length(vWorldPos.xz) / uRadius;
+      float edgeFade = 1.0 - smoothstep(0.82, 1.0, radial);
+      float rim = smoothstep(0.78, 0.96, radial) * (1.0 - smoothstep(0.96, 1.0, radial));
+      float wave = sin(vWorldPos.x * 0.052 + uTime * 1.4) * cos(vWorldPos.z * 0.052 + uTime * 1.1);
+      float alpha = edgeFade * (0.20 + 0.16 * wave + 0.26 * rim);
+      vec3 col = mix(uColor, vec3(0.85, 0.98, 1.0), clamp(wave * 0.5 + 0.5, 0.0, 1.0));
+      col += vec3(0.10, 0.45, 0.72) * rim * 0.75;
+      gl_FragColor = vec4(col, alpha);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide
+});
+const waterSurfaceMesh = new THREE.Mesh(waterSurfaceGeo, waterSurfaceMat);
+waterSurfaceMesh.position.y = 190.0;
+scene.add(waterSurfaceMesh);
+
+// Courtship Spores Particle System (Summer Spawning Bloom)
+const SPORE_COUNT = 96;
+const sporeGeo = new THREE.BufferGeometry();
+const sporePosArr = new Float32Array(SPORE_COUNT * 3);
+const sporeColArr = new Float32Array(SPORE_COUNT * 3);
+const sporeAlphaArr = new Float32Array(SPORE_COUNT);
+for (let i = 0; i < SPORE_COUNT; i++) {
+  sporePosArr[i * 3 + 1] = -9999;
+  sporeColArr[i * 3] = 0.4;
+  sporeColArr[i * 3 + 1] = 0.9;
+  sporeColArr[i * 3 + 2] = 1.0;
+  sporeAlphaArr[i] = 0.0;
+}
+sporeGeo.setAttribute('position', new THREE.BufferAttribute(sporePosArr, 3));
+sporeGeo.setAttribute('color', new THREE.BufferAttribute(sporeColArr, 3));
+sporeGeo.setAttribute('alpha', new THREE.BufferAttribute(sporeAlphaArr, 1));
+const sporeMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: `
+    attribute vec3 color;
+    attribute float alpha;
+    varying vec3 vCol;
+    varying float vAlpha;
+    void main() {
+      vCol = color;
+      vAlpha = alpha;
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = (18.0 / -mvPosition.z) * 60.0;
+      gl_Position = projectionMatrix * mvPosition;
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vCol;
+    varying float vAlpha;
+    void main() {
+      float d = length(gl_PointCoord - vec2(0.5));
+      if (d > 0.5) discard;
+      float strength = pow(1.0 - d * 2.0, 1.8);
+      gl_FragColor = vec4(vCol * 2.0, strength * vAlpha);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexColors: true
+});
+const sporePoints = new THREE.Points(sporeGeo, sporeMat);
+scene.add(sporePoints);
+
+const activeSpores = [];
+function spawnCourtshipSpores(centerPos, colorHex) {
+  const c = new THREE.Color(colorHex);
+  for (let i = 0; i < 24; i++) {
+    const vel = new THREE.Vector3(
+      THREE.MathUtils.randFloatSpread(18),
+      THREE.MathUtils.randFloatSpread(18),
+      THREE.MathUtils.randFloatSpread(18)
+    );
+    activeSpores.push({
+      pos: centerPos.clone(),
+      vel,
+      life: 1.0,
+      decay: THREE.MathUtils.randFloat(0.35, 0.55),
+      color: c
+    });
+    if (activeSpores.length > SPORE_COUNT) activeSpores.shift();
+  }
+}
+
 function updateBubbles(dt, t, anyBurst) {
   const speedMult = anyBurst ? 2.8 : 1.0;
   const pos = bubbleGeo.attributes.position;
+  const maxBubbleY = (typeof SEASON !== 'undefined') ? (SEASON.waterSurfaceY - 4.0) : 260.0;
   for (let i = 0; i < bubbleCount; i++) {
     let y = pos.getY(i) + bSpeed[i] * dt * speedMult;
-    if (y > 275) {
+    if (y > maxBubbleY) {
       y = THREE.MathUtils.randFloat(-295, -260);
       const r = THREE.MathUtils.randFloat(20, 420);
       const th = THREE.MathUtils.randFloat(0, Math.PI * 2);
@@ -1194,6 +1386,18 @@ function getNearestWallSurface(pos) {
   }
 
   return { dist: Math.max(0, bestDist), normal, surfacePos };
+}
+
+// Keep the observer / chase camera inside the rock envelope so rotating the view never clips through the cave wall
+function constrainCameraToCavern(pos) {
+  const r = Math.hypot(pos.x, pos.z);
+  if (r > CAMERA_SAFE_RADIUS) {
+    const k = CAMERA_SAFE_RADIUS / r;
+    pos.x *= k;
+    pos.z *= k;
+  }
+  pos.y = THREE.MathUtils.clamp(pos.y, CAMERA_MIN_Y, CAMERA_MAX_Y);
+  return pos;
 }
 
 // -------------------------------------------------------------
@@ -1837,6 +2041,91 @@ function createJellyfish(P, spawnPos, initialHeading) {
   );
   centerFlower.add(ctenoSilkTipBead);
 
+  // -------------------------------------------------------------
+  // Helical Biomechanical Stridulator Organ (螺旋摩擦共振發聲器官)
+  // (Derived from user anatomical concept sketch IMG_2815.jpg:
+  //  Central chamber houses a helical spiral structure, along which an
+  //  Adam's apple-like nodule [跑動的發聲點] travels, generating friction resonance)
+  // -------------------------------------------------------------
+  const helicalOrganGroup = new THREE.Group();
+  centerFlower.add(helicalOrganGroup);
+
+  const HELIX_TURNS = 9.5;
+  const HELIX_HEIGHT = 50.0;
+  const HELIX_RADIUS = 11.2;
+  const HELIX_STEPS = 180;
+  const helixPts = [];
+  for (let i = 0; i <= HELIX_STEPS; i++) {
+    const fraction = i / HELIX_STEPS;
+    const y = -HELIX_HEIGHT * 0.5 + fraction * HELIX_HEIGHT;
+    const theta = fraction * HELIX_TURNS * TAU;
+    helixPts.push(new THREE.Vector3(
+      Math.cos(theta) * HELIX_RADIUS,
+      y,
+      Math.sin(theta) * HELIX_RADIUS
+    ));
+  }
+  const helixCurve = new THREE.CatmullRomCurve3(helixPts);
+  const helixGeo = new THREE.TubeGeometry(helixCurve, 140, 0.56, 8, false);
+  const helixMat = new THREE.MeshStandardMaterial({
+    color: 0x9de8ff,
+    emissive: new THREE.Color(P.primaryGlow),
+    emissiveIntensity: 1.9,
+    roughness: 0.22,
+    metalness: 0.45
+  });
+  const helixMesh = new THREE.Mesh(helixGeo, helixMat);
+  helicalOrganGroup.add(helixMesh);
+
+  // Moving "Adam's Apple" Vocal Nodule (像喉結的發聲球體 / 跑動的發聲點)
+  const noduleGroup = new THREE.Group();
+  helicalOrganGroup.add(noduleGroup);
+
+  // Dense dark mineralized inner core (matches the dark moving sound point in IMG_2815.jpg)
+  const noduleCoreGeo = new THREE.SphereGeometry(1.75, 16, 14);
+  noduleCoreGeo.scale(1.18, 0.92, 1.18);
+  const noduleCoreMat = new THREE.MeshStandardMaterial({
+    color: 0x0b1220,
+    emissive: new THREE.Color(P.secondaryGlow),
+    emissiveIntensity: 0.35,
+    roughness: 0.25,
+    metalness: 0.65
+  });
+  const noduleCoreMesh = new THREE.Mesh(noduleCoreGeo, noduleCoreMat);
+  noduleGroup.add(noduleCoreMesh);
+
+  // Translucent bioluminescent cartilaginous larynx shell around the core
+  const noduleGeo = new THREE.SphereGeometry(2.85, 20, 16);
+  noduleGeo.scale(1.22, 0.94, 1.22); // Adam's apple-shaped contour
+  const noduleMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    emissive: new THREE.Color(P.beadLight),
+    emissiveIntensity: 2.4,
+    roughness: 0.12,
+    transmission: 0.72,
+    thickness: 1.6,
+    transparent: true,
+    opacity: 0.9,
+    clearcoat: 1.0
+  });
+  const noduleMesh = new THREE.Mesh(noduleGeo, noduleMat);
+  noduleGroup.add(noduleMesh);
+
+  // Acoustic friction collar / ring hugging the spiral coil
+  const frictionRingGeo = new THREE.TorusGeometry(3.3, 0.42, 8, 24);
+  const frictionRingMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(P.beadLight),
+    transparent: true,
+    opacity: 0.85
+  });
+  const frictionRing = new THREE.Mesh(frictionRingGeo, frictionRingMat);
+  frictionRing.rotation.x = Math.PI / 2;
+  noduleGroup.add(frictionRing);
+
+  // Vocal Nodule Point Light
+  const noduleLight = new THREE.PointLight(P.beadLight, 16, 140, 2.0);
+  noduleGroup.add(noduleLight);
+
   // Bell membranes
   const bellGradientMat = new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.clone(bellGradientShader.uniforms),
@@ -2005,7 +2294,23 @@ function createJellyfish(P, spawnPos, initialHeading) {
     clampTimer: 0,
     clampDuration: 0.65,
     isPiloted: false,
-    inputKeys: { forward: 0, turn: 0, pitch: 0 }
+    inputKeys: { forward: 0, turn: 0, pitch: 0 },
+    pitchHoldTime: 0,
+    disturbedTime: 0,
+    breedCooldown: THREE.MathUtils.randFloat(5.0, 15.0),
+    // Companion AI: non-piloted jellyfish orbit, listen and answer the piloted one
+    aiOrbitPhase: Math.random() * TAU,
+    aiResponseTimer: 0,
+    aiVocalCooldown: THREE.MathUtils.randFloat(0.5, 2.0),
+    // Helical Stridulation Sound Organ State (IMG_2815.jpg)
+    vocalHelixPhase: Math.random() * TAU,
+    vocalHelixProgress: 0.5,
+    vocalFrictionSpeed: 0.3,
+    vocalFrictionIntensity: 0.3,
+    vocalRidgePhase: 0.0,
+    vocalTurnCount: HELIX_TURNS,
+    vocalClampSpike: 0.0,
+    vocalSonarExcite: 0.0
   };
 
   const desired = new THREE.Vector3();
@@ -2058,22 +2363,23 @@ function createJellyfish(P, spawnPos, initialHeading) {
 
     // If player is actively piloting this jellyfish
     if (state.isPiloted) {
-      state.headingAngle += state.inputKeys.turn * dt * 2.2;
-      state.pitchAngle = THREE.MathUtils.clamp(state.pitchAngle + state.inputKeys.pitch * dt * 1.8, -1.1, 1.1);
-      state.pitchAngle *= Math.exp(-1.5 * dt); // gentle pitch re-leveling
+      // Direct, gamepad-like steering: faster yaw, held pitch, no sluggish auto-centering
+      state.headingAngle += state.inputKeys.turn * dt * 3.6;
+      if (Math.abs(state.inputKeys.pitch) > 0.01) {
+        state.pitchAngle = THREE.MathUtils.clamp(
+          state.pitchAngle + state.inputKeys.pitch * dt * 2.8,
+          -1.2, 1.2
+        );
+        state.pitchHoldTime = 0.45;
+      } else if (state.pitchHoldTime <= 0) {
+        state.pitchAngle *= Math.exp(-1.8 * dt);
+      }
+      state.pitchHoldTime = Math.max(0, state.pitchHoldTime - dt);
 
       const fwdX = Math.sin(state.headingAngle) * Math.cos(state.pitchAngle);
       const fwdY = Math.sin(state.pitchAngle);
       const fwdZ = Math.cos(state.headingAngle) * Math.cos(state.pitchAngle);
       desired.set(fwdX, fwdY, fwdZ);
-
-      // Player forward thrust / reverse brake
-      const thrust = state.inputKeys.forward;
-      if (thrust > 0) {
-        desired.multiplyScalar(thrust);
-      } else if (thrust < 0) {
-        desired.multiplyScalar(0.2); // brake
-      }
     } else {
       // Autonomous 3D fluid wander field
       const wx = Math.sin(t * 0.22 + s) * 0.65
@@ -2086,19 +2392,58 @@ function createJellyfish(P, spawnPos, initialHeading) {
                + Math.cos(t * 0.38 + s * 3.1) * 0.20;
 
       desired.set(wx, wy, wz);
+
+      // Companion AI: orbit the piloted jellyfish, listen to its voice, and answer back
+      const pilotIndex = (typeof controlledJellyIndex === 'number') ? controlledJellyIndex : -1;
+      if (pilotIndex >= 0 && jellyfishList[pilotIndex] && jellyfishList[pilotIndex].state !== state) {
+        const pilot = jellyfishList[pilotIndex];
+        state.aiVocalCooldown = Math.max(0, state.aiVocalCooldown - dt);
+        const toPilot = new THREE.Vector3().subVectors(pilot.state.pos, state.pos);
+        const distToPilot = toPilot.length();
+        if (distToPilot > 0.001 && distToPilot < 360) {
+          const affinity = 1.0 - THREE.MathUtils.smoothstep(distToPilot, 100, 360);
+          state.aiResponseTimer = Math.max(state.aiResponseTimer, 0.7 + affinity * 1.4);
+
+          // Hold a graceful orbital distance instead of crowding the player
+          const orbitAngle = state.aiOrbitPhase + t * 0.32;
+          const orbitRadius = 150 + Math.sin(t * 0.5 + state.seed) * 42;
+          const orbitTarget = new THREE.Vector3(
+            pilot.state.pos.x + Math.cos(orbitAngle) * orbitRadius,
+            pilot.state.pos.y + Math.sin(t * 0.42 + state.seed) * 52,
+            pilot.state.pos.z + Math.sin(orbitAngle) * orbitRadius
+          );
+          const orbitSteer = orbitTarget.sub(state.pos).normalize();
+          desired.lerp(orbitSteer, affinity * 0.58);
+
+          // Call-and-response: the companions vocalize when the piloted one is excited
+          const pilotExcited = pilot.state.vocalSonarExcite > 0.35
+            || pilot.state.vocalClampSpike > 0.35
+            || pilot.state.burstEnergy > 0.42;
+          if (pilotExcited && state.aiVocalCooldown <= 0) {
+            state.vocalSonarExcite = Math.max(state.vocalSonarExcite, 0.85);
+            state.disturbedTime = Math.max(state.disturbedTime, 3.0);
+            state.aiResponseTimer = Math.max(state.aiResponseTimer, 2.6);
+            state.aiVocalCooldown = THREE.MathUtils.randFloat(1.6, 3.4);
+          }
+          if (state.aiResponseTimer > 0) {
+            state.vocalSonarExcite = Math.max(state.vocalSonarExcite, 0.16);
+          }
+        }
+        state.aiResponseTimer = Math.max(0, state.aiResponseTimer - dt);
+      }
     }
 
     // Soft boundary steering: natural curve back to cave center
     const rXZ = Math.hypot(state.pos.x, state.pos.z);
-    if (rXZ > BOUNDS_XZ * 0.65) {
-      const edgeFactor = THREE.MathUtils.smoothstep(rXZ, BOUNDS_XZ * 0.65, BOUNDS_XZ * 0.98);
+    if (rXZ > BOUNDS_XZ * SOFT_BOUNDARY_FACTOR) {
+      const edgeFactor = THREE.MathUtils.smoothstep(rXZ, BOUNDS_XZ * SOFT_BOUNDARY_FACTOR, BOUNDS_XZ * 1.0);
       desired.x = THREE.MathUtils.lerp(desired.x, -state.pos.x / rXZ * 1.6, edgeFactor);
       desired.z = THREE.MathUtils.lerp(desired.z, -state.pos.z / rXZ * 1.6, edgeFactor);
     }
 
     const absY = Math.abs(state.pos.y);
-    if (absY > BOUNDS_Y * 0.65) {
-      const edgeY = THREE.MathUtils.smoothstep(absY, BOUNDS_Y * 0.65, BOUNDS_Y * 0.96);
+    if (absY > BOUNDS_Y * SOFT_BOUNDARY_FACTOR) {
+      const edgeY = THREE.MathUtils.smoothstep(absY, BOUNDS_Y * SOFT_BOUNDARY_FACTOR, BOUNDS_Y * 1.0);
       const signY = state.pos.y >= 0 ? 1 : -1;
       desired.y = THREE.MathUtils.lerp(desired.y, -signY * 1.4, edgeY);
     }
@@ -2135,29 +2480,49 @@ function createJellyfish(P, spawnPos, initialHeading) {
     if (desired.lengthSq() < 1e-5) desired.set(0, 0.2, 1);
     desired.normalize();
 
-    // Speed calculation: leisurely cruise to overdrive burst
-    const cruiseSpeed = 0.65 + 0.25 * Math.sin(t * 0.3 + s);
-    const targetSpeed = (cruiseSpeed * (1.0 + impulse * 0.5) + (3.4 - cruiseSpeed) * burstK) * (feeding ? 1.45 : 1.0);
+    // Seasonal dormancy & disturbance tracking
+    state.disturbedTime = Math.max(0, state.disturbedTime - dt);
+    const isAwake = (state.isPiloted || state.disturbedTime > 0 || state.aiResponseTimer > 0);
+    const dormantK = (typeof SEASON !== 'undefined' ? SEASON.dormancyFactor : 0.0) * (isAwake ? 0.0 : 1.0);
+
+    // Speed calculation: pilot thrust is now actually applied (W accelerates, S brakes, idle glides)
+    const dormantSpeedFactor = (1.0 - 0.72 * dormantK);
+    let cruiseSpeed;
+    if (state.isPiloted) {
+      const thrust = state.inputKeys.forward;
+      cruiseSpeed = thrust > 0.1 ? 1.35 : thrust < -0.1 ? 0.30 : 0.55;
+      cruiseSpeed += impulse * 0.22;
+    } else {
+      cruiseSpeed = (0.65 + 0.25 * Math.sin(t * 0.3 + s)) * (1.0 + impulse * 0.5);
+    }
+    const targetSpeed = (cruiseSpeed + (3.8 - cruiseSpeed) * burstK) * (feeding ? 1.45 : 1.0) * dormantSpeedFactor;
     desired.multiplyScalar(targetSpeed);
 
     // Apply fluid viscosity damping and steer force
-    const steerSmoothing = 1 - Math.exp(-2.2 * dt);
+    const steerSmoothing = 1 - Math.exp(-(state.isPiloted ? 5.2 : 2.2) * dt);
     state.vel.lerp(desired, steerSmoothing);
 
-    const maxSpeed = 1.3 + 3.2 * burstK;
+    const maxSpeed = (state.isPiloted ? 2.4 : 1.3) + 3.2 * burstK;
     if (state.vel.length() > maxSpeed) state.vel.setLength(maxSpeed);
 
     // Update position
     state.pos.addScaledVector(state.vel, dt * 75);
 
-    // Hard boundary safety clamp with soft return
-    const maxR = BOUNDS_XZ * 1.05;
+    // In Winter dormancy when undisturbed, creature gently drifts toward bottom substrate (-170)
+    if (dormantK > 0.05 && state.mode === 'swim') {
+      const restY = -170.0 + Math.sin(t * 0.12 + s) * 16.0;
+      state.pos.y = THREE.MathUtils.lerp(state.pos.y, restY, dormantK * 0.04);
+    }
+
+    // Hard boundary safety clamp with seasonal water level clamping
+    const maxR = (state.mode === 'ambush') ? BOUNDS_XZ * 1.12 : BOUNDS_XZ * 1.05;
     const curR = Math.hypot(state.pos.x, state.pos.z);
     if (curR > maxR) {
       state.pos.x *= maxR / curR;
       state.pos.z *= maxR / curR;
     }
-    state.pos.y = THREE.MathUtils.clamp(state.pos.y, -BOUNDS_Y * 1.05, BOUNDS_Y * 1.05);
+    const maxWaterY = (typeof SEASON !== 'undefined') ? (SEASON.waterSurfaceY - 26.0) : (BOUNDS_Y * 1.05);
+    state.pos.y = THREE.MathUtils.clamp(state.pos.y, -BOUNDS_Y * 1.05, maxWaterY);
 
     // Locomotion expansion and breathing
     state.expandUpper = THREE.MathUtils.mapLinear(Math.sin(state.pulseCycle), -1, 1, 0.88, 1.18 + burstK * 0.12);
@@ -2207,15 +2572,23 @@ function createJellyfish(P, spawnPos, initialHeading) {
     else forwardVec.set(0, 1, 0);
 
     const burstK = state.burstEnergy;
-    // In calm swim, creature maintains gentle vertical buoyancy bias; in burst, fully streamlines
+    // Smooth continuous vertical buoyancy bias (tanh prevents discontinuous step at forwardVec.y == 0)
     const buoyancyBias = THREE.MathUtils.clamp(1.0 - speed * 0.8, 0.0, 0.55) * (1.0 - burstK);
-    const swimDir = new THREE.Vector3(
-      forwardVec.x,
-      forwardVec.y + (forwardVec.y >= 0 ? 0.4 : -0.4) * buoyancyBias,
-      forwardVec.z
-    ).normalize();
+    const smoothBiasY = Math.tanh(forwardVec.y * 3.2) * 0.32 * buoyancyBias;
+    const swimDir = new THREE.Vector3(forwardVec.x, forwardVec.y + smoothBiasY, forwardVec.z);
+    if (swimDir.lengthSq() > 1e-5) swimDir.normalize();
+    else swimDir.set(0, 1, 0);
 
-    targetQuat.setFromUnitVectors(new THREE.Vector3(0, 1, 0), swimDir);
+    // Singularity-free continuous orthonormal basis (never flips 180° when diving down)
+    const fwd = swimDir.clone().normalize();
+    let up = new THREE.Vector3(0, 0, -1);
+    if (Math.abs(fwd.y) < 0.94) {
+      up.set(0, 1, 0);
+    }
+    const right = new THREE.Vector3().crossVectors(fwd, up).normalize();
+    up.crossVectors(right, fwd).normalize();
+    const rotM = new THREE.Matrix4().makeBasis(right, fwd, up);
+    targetQuat.setFromRotationMatrix(rotM);
 
     // Subtle natural aquatic wobble
     const wobblePitch = Math.sin(t * 0.9 + state.seed) * (0.05 + 0.03 * burstK);
@@ -2226,7 +2599,7 @@ function createJellyfish(P, spawnPos, initialHeading) {
     );
     targetQuat.multiply(wobbleQuat);
 
-    root.quaternion.slerp(targetQuat, 1.0 - Math.exp(-3.2 * dt));
+    root.quaternion.slerp(targetQuat, 1.0 - Math.exp(-4.2 * dt));
 
     const breathY = state.spineBreathingScale;
     const spineAmp = 3.2 * (0.78 + 0.4 * state.waveAmplitude);
@@ -2355,7 +2728,59 @@ function createJellyfish(P, spawnPos, initialHeading) {
     bellGradientMat.uniforms.uTime.value = t;
     bellGradientMat.uniforms.uWaveAmp.value = state.waveAmplitude;
 
-    const lumenRatio = state.glowIntensity / 255.0;
+    // Dim glow when dormant in winter (computed before noduleLight uses lumenRatio)
+    const isAwake = (state.isPiloted || state.disturbedTime > 0);
+    const dormantK = (typeof SEASON !== 'undefined' ? SEASON.dormancyFactor : 0.0) * (isAwake ? 0.0 : 1.0);
+    const lumenRatio = (state.glowIntensity / 255.0) * (1.0 - 0.55 * dormantK);
+
+    // Sync helical organ breathing with central chamber
+    helicalOrganGroup.scale.set(capsuleBreath, breathY, capsuleBreath);
+
+    // Decay transient vocal excitations (predatory clamp & bio-sonar)
+    state.vocalClampSpike = Math.max(0.0, state.vocalClampSpike - dt * 2.8);
+    state.vocalSonarExcite = Math.max(0.0, state.vocalSonarExcite - dt * 0.85);
+
+    // Reciprocating motion of the "Adam's Apple" vocal nodule along the spiral coil (IMG_2815.jpg)
+    const swimSpeed = state.vel.length();
+    const bellContractImpulse = Math.max(0, -Math.sin(state.pulseCycle));
+    const clampDrive = state.mode === 'clamp' ? 2.4 : 0.0;
+    const baseDrive = (0.32 + swimSpeed * 0.52 + bellContractImpulse * 1.15 + burstK * 3.1 + state.vocalSonarExcite * 2.5 + clampDrive)
+                    * (state.mode === 'ambush' ? 0.04 : 1.0)
+                    * (1.0 - 0.62 * dormantK);
+
+    state.vocalHelixPhase = (state.vocalHelixPhase + dt * baseDrive * 1.45) % TAU;
+    // Smooth back-and-forth oscillation along helix [0.06, 0.94] so nodule never teleports
+    const normalizedSwing = Math.sin(state.vocalHelixPhase);
+    const prevProgress = state.vocalHelixProgress;
+    state.vocalHelixProgress = 0.5 + 0.44 * normalizedSwing;
+
+    // Instantaneous sliding velocity along the helical coil (peaks mid-stroke, pauses at turnaround)
+    const turnSpeedFactor = Math.abs(Math.cos(state.vocalHelixPhase));
+    const instantaneousSlide = baseDrive * (0.28 + 0.95 * turnSpeedFactor) + state.vocalClampSpike * 1.8;
+    state.vocalFrictionSpeed = instantaneousSlide;
+
+    // Accumulate helical turn crossings for physical stick-slip stridulation grain
+    const deltaU = Math.abs(state.vocalHelixProgress - prevProgress);
+    state.vocalRidgePhase = (state.vocalRidgePhase + deltaU * HELIX_TURNS * 4.0) % 1.0;
+
+    const nodulePos = helixCurve.getPointAt(state.vocalHelixProgress);
+    const noduleTangent = helixCurve.getTangentAt(state.vocalHelixProgress);
+    noduleGroup.position.copy(nodulePos);
+
+    // Align friction ring with helix tangent
+    const upAxis = new THREE.Vector3(0, 1, 0);
+    noduleGroup.quaternion.setFromUnitVectors(upAxis, noduleTangent);
+
+    // Friction luminescence & collar kinematics
+    const frictionIntensity = THREE.MathUtils.clamp(instantaneousSlide * 0.46 + state.vocalClampSpike * 0.7, 0.04, 2.0);
+    state.vocalFrictionIntensity = frictionIntensity;
+    noduleMat.emissiveIntensity = 1.6 + frictionIntensity * 3.6;
+    noduleCoreMat.emissiveIntensity = 0.25 + frictionIntensity * 1.1;
+    noduleLight.intensity = (8.0 + frictionIntensity * 26.0) * lumenRatio;
+    frictionRing.rotation.z += dt * (2.5 + instantaneousSlide * 18.0);
+    const collarPulse = 1.0 + 0.18 * Math.sin(state.vocalRidgePhase * TAU) * Math.min(1.0, frictionIntensity);
+    frictionRing.scale.setScalar(collarPulse);
+
     bioLightCenter.intensity = 42 * lumenRatio;
     upperBell.rimLight.intensity = 48 * lumenRatio;
     lowerBell.rimLight.intensity = 48 * lumenRatio;
@@ -2404,6 +2829,7 @@ function createJellyfish(P, spawnPos, initialHeading) {
   function triggerClamp() {
     state.mode = 'clamp';
     state.clampTimer = 0;
+    state.vocalClampSpike = 1.0;
     playClampSound();
 
     // If in ambush, launch strike off the wall!
@@ -2873,7 +3299,9 @@ function createPeatFermentationWorm(spawnPos) {
     burstEnergy: 0,
     peristalsisPhase: 0,
     serpentinePhase: 0,
-    foodTarget: null
+    foodTarget: null,
+    disturbedTime: 0,
+    breedCooldown: THREE.MathUtils.randFloat(6.0, 18.0)
   };
 
   const headDesired = new THREE.Vector3();
@@ -2913,15 +3341,15 @@ function createPeatFermentationWorm(spawnPos) {
 
     // Soft boundary containment: free 3D roam like the jellyfish
     const curR = Math.hypot(state.pos.x, state.pos.z);
-    if (curR > BOUNDS_XZ * 0.65) {
-      const edgeFactor = THREE.MathUtils.smoothstep(curR, BOUNDS_XZ * 0.65, BOUNDS_XZ * 0.98);
+    if (curR > BOUNDS_XZ * SOFT_BOUNDARY_FACTOR) {
+      const edgeFactor = THREE.MathUtils.smoothstep(curR, BOUNDS_XZ * SOFT_BOUNDARY_FACTOR, BOUNDS_XZ * 1.0);
       headDesired.x = THREE.MathUtils.lerp(headDesired.x, -state.pos.x / curR * 1.6, edgeFactor);
       headDesired.z = THREE.MathUtils.lerp(headDesired.z, -state.pos.z / curR * 1.6, edgeFactor);
     }
 
     const absY = Math.abs(state.pos.y);
-    if (absY > BOUNDS_Y * 0.65) {
-      const edgeY = THREE.MathUtils.smoothstep(absY, BOUNDS_Y * 0.65, BOUNDS_Y * 0.96);
+    if (absY > BOUNDS_Y * SOFT_BOUNDARY_FACTOR) {
+      const edgeY = THREE.MathUtils.smoothstep(absY, BOUNDS_Y * SOFT_BOUNDARY_FACTOR, BOUNDS_Y * 1.0);
       const signY = state.pos.y >= 0 ? 1 : -1;
       headDesired.y = THREE.MathUtils.lerp(headDesired.y, -signY * 1.4, edgeY);
     }
@@ -2967,10 +3395,20 @@ function createPeatFermentationWorm(spawnPos) {
 
     headDesired.normalize();
 
-    // Speed: crawling slow to rapid burst undulation
+    // Winter dormancy tracking
+    state.disturbedTime = Math.max(0, state.disturbedTime - dt);
+    const isAwake = (state.disturbedTime > 0);
+    const dormantK = (typeof SEASON !== 'undefined' ? SEASON.dormancyFactor : 0.0) * (isAwake ? 0.0 : 1.0);
+
+    // Speed: crawling slow to rapid burst undulation (slows down in winter)
     const cruiseSpeed = 0.75 + 0.25 * Math.sin(t * 0.4 + s);
-    const speed = (cruiseSpeed + (3.4 - cruiseSpeed) * burstK) * (feeding ? 1.45 : 1.0);
+    const speed = (cruiseSpeed + (3.4 - cruiseSpeed) * burstK) * (feeding ? 1.45 : 1.0) * (1.0 - 0.70 * dormantK);
     headDesired.multiplyScalar(speed);
+
+    // In winter when undisturbed, worms sink down and coil quietly in peat
+    if (dormantK > 0.05) {
+      headDesired.y = THREE.MathUtils.lerp(headDesired.y, -0.6, dormantK * 0.8);
+    }
 
     state.vel.lerp(headDesired, 1 - Math.exp(-2.5 * dt));
     state.pos.addScaledVector(state.vel, dt * 60);
@@ -2982,7 +3420,8 @@ function createPeatFermentationWorm(spawnPos) {
       state.pos.x *= maxR / safeR;
       state.pos.z *= maxR / safeR;
     }
-    state.pos.y = THREE.MathUtils.clamp(state.pos.y, -BOUNDS_Y * 1.05, BOUNDS_Y * 1.05);
+    const wormMaxY = (typeof SEASON !== 'undefined') ? (SEASON.waterSurfaceY - 22.0) : (BOUNDS_Y * 1.05);
+    state.pos.y = THREE.MathUtils.clamp(state.pos.y, -BOUNDS_Y * 1.05, wormMaxY);
 
     // Move Head (Node 0)
     nodes[0].copy(state.pos);
@@ -2998,8 +3437,10 @@ function createPeatFermentationWorm(spawnPos) {
       if (dist > 1e-4) toPrev.normalize();
       else toPrev.set(0, 0, 1);
 
-      // Lateral serpentine wave displacement
-      const lateralVec = new THREE.Vector3().crossVectors(toPrev, upRef);
+      // Lateral serpentine wave displacement (singularity-free)
+      let stableUp = upRef;
+      if (Math.abs(toPrev.y) > 0.92) stableUp = new THREE.Vector3(0, 0, 1);
+      const lateralVec = new THREE.Vector3().crossVectors(toPrev, stableUp);
       if (lateralVec.lengthSq() > 1e-4) lateralVec.normalize();
       else lateralVec.set(1, 0, 0);
 
@@ -3041,9 +3482,9 @@ function createPeatFermentationWorm(spawnPos) {
     else headTangent.set(0, 0, 1);
 
     headGroup.position.copy(nodes[0]);
-    const worldUpRef = new THREE.Vector3(0, 1, 0);
-    if (Math.abs(headTangent.dot(worldUpRef)) > 0.98) worldUpRef.set(1, 0, 0);
-    const headRight = new THREE.Vector3().crossVectors(worldUpRef, headTangent).normalize();
+    let stableWorldUp = new THREE.Vector3(0, 1, 0);
+    if (Math.abs(headTangent.y) > 0.92) stableWorldUp.set(0, 0, 1);
+    const headRight = new THREE.Vector3().crossVectors(stableWorldUp, headTangent).normalize();
     const headUp = new THREE.Vector3().crossVectors(headTangent, headRight).normalize();
     headGroup.quaternion.setFromRotationMatrix(
       new THREE.Matrix4().makeBasis(headRight, headUp, headTangent)
@@ -3377,58 +3818,18 @@ foodBtn.addEventListener('click', () => {
 });
 
 // -------------------------------------------------------------
-// Web Audio Sub-Resonance Pulse (Ethereal Souls soundscape)
+// Biomechanical Helical Friction Resonance Audio Engine
+// (Derived from user anatomical concept sketch IMG_2815.jpg:
+//  Central spiral stridulator + moving larynx nodule [跑動的發聲點]
+//  inside a fluid-filled bio-glass chamber & twin funnel bells)
 // -------------------------------------------------------------
-let audioCtx = null;
-
-function playAmbushSound(attach) {
-  try {
-    const audioCtx = getSharedAudioContext();
-    if (!audioCtx) return;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    const now = audioCtx.currentTime;
-
-    osc.type = attach ? 'sine' : 'triangle';
-    if (attach) {
-      osc.frequency.setValueAtTime(320, now);
-      osc.frequency.exponentialRampToValueAtTime(140, now + 0.35);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-    } else {
-      osc.frequency.setValueAtTime(160, now);
-      osc.frequency.exponentialRampToValueAtTime(420, now + 0.30);
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.40);
-    }
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.5);
-  } catch(e) {}
-}
-
-function playClampSound() {
-  try {
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const now = audioCtx.currentTime;
-
-    // Resonant hydraulic snap
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(540, now);
-    osc.frequency.exponentialRampToValueAtTime(110, now + 0.22);
-
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
-
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.35);
-  } catch(e) {}
-}
+// All legacy synthetic SFX are completely canceled / silenced.
+function playAmbushSound() {}
+function playClampSound() {}
+function playSonarSound() {}
+function playBurstSound() {}
+function playSeasonSound() {}
+function playSpawningSound() {}
 
 let sharedAudioCtx = null;
 function getSharedAudioContext() {
@@ -3442,80 +3843,479 @@ function getSharedAudioContext() {
   return sharedAudioCtx;
 }
 
-function playSonarSound() {
-  try {
-    const ctx = getSharedAudioContext();
-    if (!ctx) return;
+class HelicalResonanceAudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.isStarted = false;
+    this.enabled = true;
+    this.masterVolume = 0.58;
+    this.frictionRatio = 1.15;
+    this.cavityResonance = 1.10;
+    this.caveReverb = 0.34;
+    this.masterGain = null;
+    this.dryGain = null;
+    this.reverbGain = null;
+    this.convolver = null;
+    this.compressor = null;
+    this.voices = [];
+  }
+
+  /** Build procedural underwater karst cavern impulse response. */
+  createCaveImpulseResponse(durationSec = 1.85) {
+    const ctx = this.ctx;
+    const length = Math.floor(ctx.sampleRate * durationSec);
+    const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < length; i++) {
+        const decay = Math.exp(-3.4 * (i / length));
+        const white = Math.random() * 2 - 1;
+        // One-pole underwater lowpass smoothing along cave reflection tail
+        lp = lp * 0.82 + white * 0.18;
+        data[i] = lp * decay * 0.45;
+      }
+    }
+    return impulse;
+  }
+
+  start() {
+    if (this.isStarted) return;
+    this.ctx = getSharedAudioContext();
+    if (!this.ctx) return;
+
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+
+    const now = this.ctx.currentTime;
+
+    // Dynamics compressor for cohesive underwater acoustics
+    this.compressor = this.ctx.createDynamicsCompressor();
+    this.compressor.threshold.setValueAtTime(-22, now);
+    this.compressor.knee.setValueAtTime(12, now);
+    this.compressor.ratio.setValueAtTime(4.0, now);
+    this.compressor.attack.setValueAtTime(0.004, now);
+    this.compressor.release.setValueAtTime(0.14, now);
+
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.setValueAtTime(this.masterVolume, now);
+
+    this.dryGain = this.ctx.createGain();
+    this.dryGain.gain.setValueAtTime(0.82, now);
+
+    this.reverbGain = this.ctx.createGain();
+    this.reverbGain.gain.setValueAtTime(this.caveReverb, now);
+
+    this.convolver = this.ctx.createConvolver();
+    this.convolver.buffer = this.createCaveImpulseResponse(1.85);
+
+    this.masterGain.connect(this.dryGain);
+    this.dryGain.connect(this.compressor);
+
+    this.masterGain.connect(this.convolver);
+    this.convolver.connect(this.reverbGain);
+    this.reverbGain.connect(this.compressor);
+
+    this.compressor.connect(this.ctx.destination);
+
+    // Organic modal cavity pitches for the 3 jellyfish sub-species
+    // (Cyan 152 Hz, Pink 188 Hz, Blue 228 Hz — natural fluid cavity modes)
+    const basePitches = [152.0, 188.0, 228.0];
+    for (let i = 0; i < 3; i++) {
+      this.voices.push(this.createVoice(i, basePitches[i % basePitches.length]));
+    }
+
+    this.isStarted = true;
+    this.startedAtMs = performance.now();
+    updateAudioButtonUI();
+  }
+
+  createVoice(index, baseFreq) {
+    const ctx = this.ctx;
     const now = ctx.currentTime;
 
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, now);
-    osc.frequency.exponentialRampToValueAtTime(320, now + 1.2);
-
-    gain.gain.setValueAtTime(0.14, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 1.35);
-  } catch(e) {}
-}
-
-function playBurstSound() {
-  try {
-    if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // 1. Helical Stick-Slip Friction Generator (Chitinous/Silicate Stridulation)
+    const bufferSize = ctx.sampleRate * 2;
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.14;
+      b6 = white * 0.115926;
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
+
+    const noiseNode = ctx.createBufferSource();
+    noiseNode.buffer = noiseBuffer;
+    noiseNode.loop = true;
+
+    const frictionFilter = ctx.createBiquadFilter();
+    frictionFilter.type = 'bandpass';
+    frictionFilter.frequency.setValueAtTime(640 + index * 95, now);
+    frictionFilter.Q.setValueAtTime(6.2, now);
+
+    const frictionGain = ctx.createGain();
+    frictionGain.gain.setValueAtTime(0.0, now);
+
+    noiseNode.connect(frictionFilter);
+    frictionFilter.connect(frictionGain);
+    noiseNode.start();
+
+    // 2. Fluid-Chamber Helical Standing-Wave Resonators (Submerged Waterphone Modes)
+    const oscFund = ctx.createOscillator();
+    oscFund.type = 'sine';
+    oscFund.frequency.setValueAtTime(baseFreq, now);
+
+    const oscModal2 = ctx.createOscillator();
+    oscModal2.type = 'triangle';
+    oscModal2.frequency.setValueAtTime(baseFreq * 2.38, now);
+
+    const oscModal3 = ctx.createOscillator();
+    oscModal3.type = 'sine';
+    oscModal3.frequency.setValueAtTime(baseFreq * 3.72, now);
+
+    const modal2Gain = ctx.createGain();
+    modal2Gain.gain.setValueAtTime(0.32, now);
+    const modal3Gain = ctx.createGain();
+    modal3Gain.gain.setValueAtTime(0.14, now);
+
+    const cavityFilter = ctx.createBiquadFilter();
+    cavityFilter.type = 'bandpass';
+    cavityFilter.frequency.setValueAtTime(baseFreq * 1.65, now);
+    cavityFilter.Q.setValueAtTime(3.8, now);
+
+    const toneGain = ctx.createGain();
+    toneGain.gain.setValueAtTime(0.0, now);
+
+    oscFund.connect(cavityFilter);
+    oscModal2.connect(modal2Gain);
+    modal2Gain.connect(cavityFilter);
+    oscModal3.connect(modal3Gain);
+    modal3Gain.connect(cavityFilter);
+    cavityFilter.connect(toneGain);
+
+    oscFund.start();
+    oscModal2.start();
+    oscModal3.start();
+
+    // 3. Underwater Distance Absorption Filter + Stereo Spatial Panner
+    const waterFilter = ctx.createBiquadFilter();
+    waterFilter.type = 'lowpass';
+    waterFilter.frequency.setValueAtTime(2400, now);
+    waterFilter.Q.setValueAtTime(0.7, now);
+
+    const panner = (ctx.createStereoPanner) ? ctx.createStereoPanner() : null;
+    const voiceGain = ctx.createGain();
+    voiceGain.gain.setValueAtTime(0.28, now);
+
+    frictionGain.connect(waterFilter);
+    toneGain.connect(waterFilter);
+    waterFilter.connect(voiceGain);
+
+    if (panner) {
+      voiceGain.connect(panner);
+      panner.connect(this.masterGain);
+    } else {
+      voiceGain.connect(this.masterGain);
     }
-    const now = audioCtx.currentTime;
-    
-    // Low frequency sub-rumble
-    const subOsc = audioCtx.createOscillator();
-    const subGain = audioCtx.createGain();
-    subOsc.type = 'sine';
-    subOsc.frequency.setValueAtTime(55, now);
-    subOsc.frequency.exponentialRampToValueAtTime(110, now + 0.3);
-    subOsc.frequency.exponentialRampToValueAtTime(35, now + 1.2);
-    
-    subGain.gain.setValueAtTime(0.001, now);
-    subGain.gain.exponentialRampToValueAtTime(0.22, now + 0.1);
-    subGain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
-    
-    subOsc.connect(subGain);
-    subGain.connect(audioCtx.destination);
-    subOsc.start(now);
-    subOsc.stop(now + 1.25);
 
-    // Ethereal crystal chime
-    const chimeOsc = audioCtx.createOscillator();
-    const chimeGain = audioCtx.createGain();
-    chimeOsc.type = 'triangle';
-    chimeOsc.frequency.setValueAtTime(520, now);
-    chimeOsc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
-    chimeOsc.frequency.exponentialRampToValueAtTime(440, now + 1.5);
+    return {
+      index,
+      baseFreq,
+      noiseNode,
+      frictionFilter,
+      frictionGain,
+      oscFund,
+      oscModal2,
+      oscModal3,
+      cavityFilter,
+      toneGain,
+      waterFilter,
+      panner,
+      voiceGain
+    };
+  }
 
-    chimeGain.gain.setValueAtTime(0.001, now);
-    chimeGain.gain.exponentialRampToValueAtTime(0.10, now + 0.08);
-    chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+  update(dt, t, jellyfishList, controlledIndex, camera, debugParams, season) {
+    if (!this.isStarted || !this.enabled) {
+      if (this.masterGain && this.ctx) {
+        this.masterGain.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.05);
+      }
+      return;
+    }
 
-    chimeOsc.connect(chimeGain);
-    chimeGain.connect(audioCtx.destination);
-    chimeOsc.start(now);
-    chimeOsc.stop(now + 1.55);
-  } catch (e) {
-    // Ignore audio autoplay restrictions
+    const now = this.ctx.currentTime;
+    this.masterGain.gain.setTargetAtTime(this.masterVolume, now, 0.05);
+    if (this.reverbGain) {
+      this.reverbGain.gain.setTargetAtTime(this.caveReverb, now, 0.06);
+    }
+
+    jellyfishList.forEach((jelly, i) => {
+      if (i >= this.voices.length) return;
+      const v = this.voices[i];
+      const state = jelly.state;
+
+      const uPos = state.vocalHelixProgress !== undefined ? state.vocalHelixProgress : 0.5;
+      const frictionSpeed = state.vocalFrictionSpeed || 0.25;
+      const frictionIntensity = state.vocalFrictionIntensity || 0.25;
+      const ridgePhase = state.vocalRidgePhase || 0.0;
+      const clampSpike = state.vocalClampSpike || 0.0;
+      const sonarExcite = state.vocalSonarExcite || 0.0;
+      const burstK = state.burstEnergy || 0.0;
+      const isPiloted = (controlledIndex === i);
+      const is1stPerson = (isPiloted && debugParams.cameraMode === '1ST_PERSON');
+
+      // Distance attenuation & underwater high-frequency absorption
+      const distToCam = jelly.root.position.distanceTo(camera.position);
+      let distFactor = is1stPerson ? 1.0 : (1.0 / (1.0 + distToCam * 0.0026));
+      distFactor = THREE.MathUtils.clamp(distFactor, 0.05, 1.0);
+      const waterCutoff = is1stPerson ? 4800 : THREE.MathUtils.clamp(4200 * Math.exp(-distToCam * 0.0036), 480, 4200);
+
+      // Stereo panning relative to camera
+      if (v.panner) {
+        if (is1stPerson) {
+          v.panner.pan.setTargetAtTime(0.0, now, 0.05);
+        } else {
+          const camFwd = new THREE.Vector3();
+          camera.getWorldDirection(camFwd);
+          const camRight = new THREE.Vector3().crossVectors(camFwd, camera.up).normalize();
+          const toJelly = new THREE.Vector3().subVectors(jelly.root.position, camera.position).normalize();
+          const panVal = THREE.MathUtils.clamp(toJelly.dot(camRight) * 1.3, -0.9, 0.9);
+          v.panner.pan.setTargetAtTime(panVal, now, 0.08);
+        }
+      }
+
+      // Winter seasonal dormancy drop
+      const isAwake = (state.isPiloted || state.disturbedTime > 0);
+      const dormantK = (typeof season !== 'undefined' ? season.dormancyFactor : 0.0) * (isAwake ? 0.0 : 1.0);
+      const seasonPitchMultiplier = THREE.MathUtils.lerp(1.0, 0.68, dormantK);
+      const seasonVolumeMultiplier = THREE.MathUtils.lerp(1.0, 0.30, dormantK);
+
+      // Chamber pitch glides as the nodule shifts the sub-cavity lengths along the helix (uPos in [0.06, 0.94])
+      const posPitchFactor = 0.84 + 0.36 * uPos;
+      const speedBend = 1.0 + Math.min(0.45, frictionSpeed * 0.14) + burstK * 0.38 + sonarExcite * 0.35 - clampSpike * 0.22;
+      const targetFundFreq = THREE.MathUtils.clamp(v.baseFreq * posPitchFactor * speedBend * seasonPitchMultiplier, 75, 620);
+
+      // Helical ridge stridulation micro-pulse envelope (tactile coil-crossing texture)
+      const ridgePulse = 0.38 + 0.62 * Math.pow(Math.sin(ridgePhase * Math.PI), 2.0);
+      const targetFrictionFreq = THREE.MathUtils.clamp(480 + frictionSpeed * 540 + burstK * 750 + clampSpike * 900, 320, 3000);
+
+      // Gains driven directly by nodule sliding friction intensity
+      const activeMotion = THREE.MathUtils.clamp(frictionIntensity * 0.95, 0.02, 1.8);
+      const targetFrictionGain = (0.012 + activeMotion * 0.14 * ridgePulse * this.frictionRatio + clampSpike * 0.12)
+        * distFactor * seasonVolumeMultiplier * (is1stPerson ? 1.35 : 1.0);
+      const targetToneGain = (0.022 + activeMotion * 0.17 * this.cavityResonance + sonarExcite * 0.11)
+        * distFactor * seasonVolumeMultiplier * (is1stPerson ? 1.45 : 1.0);
+
+      v.frictionFilter.frequency.setTargetAtTime(targetFrictionFreq, now, 0.035);
+      v.frictionGain.gain.setTargetAtTime(targetFrictionGain, now, 0.025);
+
+      v.oscFund.frequency.setTargetAtTime(targetFundFreq, now, 0.045);
+      v.oscModal2.frequency.setTargetAtTime(targetFundFreq * 2.38, now, 0.045);
+      v.oscModal3.frequency.setTargetAtTime(targetFundFreq * 3.72, now, 0.045);
+      v.cavityFilter.frequency.setTargetAtTime(targetFundFreq * 1.65, now, 0.045);
+      v.toneGain.gain.setTargetAtTime(targetToneGain, now, 0.04);
+
+      v.waterFilter.frequency.setTargetAtTime(waterCutoff, now, 0.06);
+      v.voiceGain.gain.setTargetAtTime(isPiloted ? 0.60 : 0.30, now, 0.06);
+    });
   }
 }
+
+const helicalAudio = new HelicalResonanceAudioEngine();
+window.helicalAudio = helicalAudio;
+
+function updateAudioButtonUI() {
+  const audioBtn = document.getElementById('audio-toggle-btn');
+  const audioPip = document.getElementById('audio-pip');
+  const audioText = document.getElementById('audio-btn-text');
+  if (!audioBtn || !audioPip || !audioText) return;
+  if (!helicalAudio.isStarted) {
+    audioBtn.classList.add('is-active');
+    audioPip.className = 'pip amber';
+    audioText.textContent = '螺旋發聲: 待啟動 [M]';
+  } else {
+    audioBtn.classList.toggle('is-active', helicalAudio.enabled);
+    audioPip.className = 'pip ' + (helicalAudio.enabled ? 'cyan' : '');
+    audioText.textContent = `螺旋發聲: ${helicalAudio.enabled ? '開' : '靜音'} [M]`;
+  }
+}
+
+// Initialize and resume audio on first user gesture
+const initAudioOnUserGesture = () => {
+  const ctx = getSharedAudioContext();
+  if (ctx && ctx.state === 'suspended') {
+    ctx.resume();
+  }
+  if (helicalAudio && !helicalAudio.isStarted) {
+    helicalAudio.start();
+  }
+  updateAudioButtonUI();
+};
+window.addEventListener('pointerdown', initAudioOnUserGesture, { passive: true });
+window.addEventListener('keydown', initAudioOnUserGesture, { passive: true });
+window.addEventListener('touchstart', initAudioOnUserGesture, { passive: true });
 
 // -------------------------------------------------------------
 // Burst Button & Overdrive Interaction
 // (Styled after Demon's Souls f385403bdcdefd073a1aadb78dd4977a.jpg)
 // -------------------------------------------------------------
+
+// -------------------------------------------------------------
+// Subterranean Karst Season System (夏季豐水暖季 vs 冬季枯水寒季)
+// -------------------------------------------------------------
+const SEASON = {
+  mode: 'summer', // 'summer' | 'winter'
+  autoCycle: true,
+  cycleTimer: 0,
+  cycleDuration: 45.0, // 45 seconds per season
+  waterLevelProgress: 1.0, // 1.0 = Summer (Full), 0.0 = Winter (Half)
+  dormancyFactor: 0.0,
+  waterSurfaceY: 190.0,
+  targetWaterSurfaceY: 190.0
+};
+
+const seasonBadge = document.getElementById('season-badge');
+const seasonTelemetry = document.getElementById('season-telemetry');
+const seasonSummerBtn = document.getElementById('season-summer-btn');
+const seasonWinterBtn = document.getElementById('season-winter-btn');
+const seasonAutoBtn = document.getElementById('season-auto-btn');
+
+function setSeasonMode(mode) {
+  SEASON.mode = mode;
+  if (mode === 'summer') {
+    SEASON.targetWaterSurfaceY = 190.0;
+    seasonBadge.textContent = '✦ 夏季 · 豐水暖季 ✦';
+    seasonBadge.className = 'season-badge';
+    seasonTelemetry.textContent = '水位: 100% · 生態繁衍活躍中';
+    seasonSummerBtn.classList.add('is-active');
+    seasonWinterBtn.classList.remove('is-active');
+    playSeasonSound(true);
+    flashActionPrompt('✦ 步 入 豐 水 暖 季 · 水 位 滿 溢 ｜ 生 物 繁 衍 繁 盛 ✦');
+  } else {
+    SEASON.targetWaterSurfaceY = -25.0; // Water drops by half!
+    seasonBadge.textContent = '✦ 冬季 · 枯水寒季 ✦';
+    seasonBadge.className = 'season-badge winter';
+    seasonTelemetry.textContent = '水位: 50% · 生物半休眠狀態';
+    seasonSummerBtn.classList.remove('is-active');
+    seasonWinterBtn.classList.add('is-active');
+    playSeasonSound(false);
+    flashActionPrompt('✦ 步 入 枯 水 寒 季 · 水 位 降 半 ｜ 生 物 進 入 半 休 眠 ✦');
+  }
+}
+
+function toggleAutoSeasonCycle() {
+  SEASON.autoCycle = !SEASON.autoCycle;
+  seasonAutoBtn.classList.toggle('is-active', SEASON.autoCycle);
+  seasonAutoBtn.querySelector('.pip').className = 'pip ' + (SEASON.autoCycle ? 'cyan' : '');
+  seasonAutoBtn.innerHTML = `<span class="pip ${SEASON.autoCycle ? 'cyan' : ''}"></span> 循環: ${SEASON.autoCycle ? '開' : '關'} [7]`;
+}
+
+function toggleAudioVoice() {
+  if (!helicalAudio.isStarted) {
+    helicalAudio.start();
+    helicalAudio.enabled = true;
+  } else if (performance.now() - (helicalAudio.startedAtMs || 0) < 250) {
+    // First user gesture already unlocked AudioContext; keep enabled instead of muting immediately
+    helicalAudio.enabled = true;
+  } else {
+    helicalAudio.enabled = !helicalAudio.enabled;
+  }
+  updateAudioButtonUI();
+  flashActionPrompt(helicalAudio.enabled ? '✦ 螺 旋 摩 擦 共 振 發 聲 器 ： 啟 動 ✦' : '✦ 螺 旋 摩 擦 共 振 發 聲 器 ： 靜 音 ✦');
+}
+
+const audioToggleBtn = document.getElementById('audio-toggle-btn');
+if (audioToggleBtn) {
+  audioToggleBtn.addEventListener('click', toggleAudioVoice);
+}
+
+seasonSummerBtn.addEventListener('click', () => { setSeasonMode('summer'); });
+seasonWinterBtn.addEventListener('click', () => { setSeasonMode('winter'); });
+seasonAutoBtn.addEventListener('click', toggleAutoSeasonCycle);
+
+// Proximity Breeding Check in Summer
+function checkSeasonalBreeding(dt, t) {
+  if (SEASON.waterLevelProgress < 0.70) return; // Only in full-water Summer!
+
+  // 1. Jellyfish Proximity Courtship
+  for (let i = 0; i < jellyfishList.length; i++) {
+    const jA = jellyfishList[i];
+    jA.state.breedCooldown = Math.max(0, (jA.state.breedCooldown || 0) - dt);
+
+    for (let k = i + 1; k < jellyfishList.length; k++) {
+      const jB = jellyfishList[k];
+      jB.state.breedCooldown = Math.max(0, (jB.state.breedCooldown || 0) - dt);
+
+      if (jA.state.breedCooldown <= 0 && jB.state.breedCooldown <= 0) {
+        const dist = jA.state.pos.distanceTo(jB.state.pos);
+        if (dist < 95.0) {
+          triggerBreedingEvent(jA, jB, 'jellyfish');
+          jA.state.breedCooldown = 35.0;
+          jB.state.breedCooldown = 35.0;
+        }
+      }
+    }
+  }
+
+  // 2. Peat Worm Proximity Courtship
+  for (let i = 0; i < peatWorms.length; i++) {
+    const wA = peatWorms[i];
+    wA.state.breedCooldown = Math.max(0, (wA.state.breedCooldown || 0) - dt);
+
+    for (let k = i + 1; k < peatWorms.length; k++) {
+      const wB = peatWorms[k];
+      wB.state.breedCooldown = Math.max(0, (wB.state.breedCooldown || 0) - dt);
+
+      if (wA.state.breedCooldown <= 0 && wB.state.breedCooldown <= 0) {
+        const dist = wA.state.pos.distanceTo(wB.state.pos);
+        if (dist < 65.0) {
+          triggerBreedingEvent(wA, wB, 'worm');
+          wA.state.breedCooldown = 28.0;
+          wB.state.breedCooldown = 28.0;
+        }
+      }
+    }
+  }
+}
+
+function triggerBreedingEvent(c1, c2, species) {
+  c1.burst();
+  c2.burst();
+  playSpawningSound();
+
+  const mid = c1.state.pos.clone().add(c2.state.pos).multiplyScalar(0.5);
+  spawnCourtshipSpores(mid, species === 'jellyfish' ? 0x67e8f9 : 0x34d399);
+
+  if (species === 'jellyfish') {
+    flashActionPrompt('✦ 豐 水 暖 季 · 雙 羽 水 母 觸 發 求 偶 繁 衍 ✦');
+  } else {
+    flashActionPrompt('✦ 豐 水 暖 季 · 泥 炭 蠕 蟲 群 體 繁 衍 繁 盛 ✦');
+  }
+}
+
+function disturbNearbyCreatures(epicenter, radius) {
+  jellyfishList.forEach(j => {
+    if (j.state.pos.distanceTo(epicenter) < radius) {
+      j.state.disturbedTime = 8.0;
+      j.state.vocalSonarExcite = Math.max(j.state.vocalSonarExcite, 0.80);
+      j.state.aiResponseTimer = Math.max(j.state.aiResponseTimer, 2.8);
+    }
+  });
+  peatWorms.forEach(w => {
+    if (w.state.pos.distanceTo(epicenter) < radius) {
+      w.state.disturbedTime = 8.0;
+    }
+  });
+}
+
 
 // -------------------------------------------------------------
 // Creature Pilot Controller & Switching System (SimonDev Pattern)
@@ -3602,9 +4402,9 @@ const cameraController = {
     let idealLookAt = new THREE.Vector3();
 
     if (jelly.state.mode === 'ambush') {
-      // Clinging to rock wall: frame creature from open cavern pool perspective
+      // Clinging to rock wall: keep the camera on the open-cavern side of the wall, never outside it
       const outNorm = jelly.state.ambushNormal;
-      idealPos.copy(jPos).addScaledVector(outNorm, 215).add(new THREE.Vector3(0, 36, 0));
+      idealPos.copy(jPos).addScaledVector(outNorm, -215).add(new THREE.Vector3(0, 36, 0));
       idealLookAt.copy(jPos);
     } else if (debugParams.cameraMode === '1ST_PERSON') {
       // 1st Person Cockpit POV (第一人稱核心視角):
@@ -3635,6 +4435,7 @@ const cameraController = {
       this.currentLookAt.lerp(idealLookAt, tSmooth);
     }
 
+    constrainCameraToCavern(this.currentPos);
     camera.position.copy(this.currentPos);
     camera.lookAt(this.currentLookAt);
   }
@@ -3687,6 +4488,48 @@ pilotCyanBtn.addEventListener('click', () => setControlledJellyfish(0));
 pilotPinkBtn.addEventListener('click', () => setControlledJellyfish(1));
 pilotBlueBtn.addEventListener('click', () => setControlledJellyfish(2));
 
+// Right-mouse drag steering: direct yaw/pitch control while piloting (more responsive than keyboard-only)
+let pilotMouseSteering = false;
+let pilotMouseLastX = 0;
+let pilotMouseLastY = 0;
+
+renderer.domElement.addEventListener('contextmenu', e => {
+  if (controlledJellyIndex >= 0) e.preventDefault();
+});
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (controlledJellyIndex < 0 || e.button !== 2) return;
+  pilotMouseSteering = true;
+  pilotMouseLastX = e.clientX;
+  pilotMouseLastY = e.clientY;
+  if (renderer.domElement.setPointerCapture) {
+    renderer.domElement.setPointerCapture(e.pointerId);
+  }
+  e.preventDefault();
+});
+
+addEventListener('pointermove', e => {
+  if (!pilotMouseSteering || controlledJellyIndex < 0) return;
+  const jelly = jellyfishList[controlledJellyIndex];
+  if (!jelly) return;
+  const dx = e.clientX - pilotMouseLastX;
+  const dy = e.clientY - pilotMouseLastY;
+  pilotMouseLastX = e.clientX;
+  pilotMouseLastY = e.clientY;
+  jelly.state.headingAngle -= dx * 0.0034;
+  jelly.state.pitchAngle = THREE.MathUtils.clamp(
+    jelly.state.pitchAngle - dy * 0.0030,
+    -1.2, 1.2
+  );
+  jelly.state.pitchHoldTime = 0.55;
+});
+
+function stopPilotMouseSteering() {
+  pilotMouseSteering = false;
+}
+addEventListener('pointerup', stopPilotMouseSteering);
+addEventListener('pointercancel', stopPilotMouseSteering);
+
 // Ambush, Clamp, Sonar trigger helpers
 function triggerAmbush() {
   const activeJelly = controlledJellyIndex >= 0 ? jellyfishList[controlledJellyIndex] : jellyfishList[0];
@@ -3701,7 +4544,10 @@ function triggerAmbush() {
 
 function triggerClampAction() {
   const activeJelly = controlledJellyIndex >= 0 ? jellyfishList[controlledJellyIndex] : jellyfishList[0];
+  if (!activeJelly) return;
   activeJelly.triggerClamp();
+  // Nearby companions answer the predatory strike with their own helical voices
+  disturbNearbyCreatures(activeJelly.state.pos, 300);
 }
 
 let sonarActiveTime = 0;
@@ -3715,13 +4561,15 @@ function triggerSonarAction() {
   sonarRingMat.uniforms.uProgress.value = 0.0;
   sonarRingMat.uniforms.uColor.value.setHex(activeJelly.palette.primaryGlow);
   sonarActiveTime = clock.elapsedTime;
+  activeJelly.state.vocalSonarExcite = 1.0;
 
-  // Bioluminescent Sonar Resonance: excite nearby peat worms in dark water
+  // Bioluminescent Sonar Resonance: awaken and excite creatures in dark water
+  disturbNearbyCreatures(activeJelly.state.pos, 380);
   peatWorms.forEach(w => {
     if (w.state && w.state.pos) {
       const dist = w.state.pos.distanceTo(activeJelly.state.pos);
       if (dist < 340) {
-        w.burst(); // worms react and speed up when sonar wave hits them
+        w.burst();
       }
     }
   });
@@ -3757,8 +4605,16 @@ addEventListener('keydown', e => {
     spawnFood();
   } else if (e.code === 'KeyV') {
     toggleViewMode();
+  } else if (e.code === 'KeyM') {
+    toggleAudioVoice();
   } else if (e.code === 'KeyH') {
     gui.show(gui._hidden);
+  } else if (e.code === 'Digit8') {
+    setSeasonMode('summer');
+  } else if (e.code === 'Digit9') {
+    setSeasonMode('winter');
+  } else if (e.code === 'Digit7') {
+    toggleAutoSeasonCycle();
   }
 });
 
@@ -3783,8 +4639,8 @@ const flashEl = document.getElementById('flash');
 let burstActiveTimeout = null;
 
 function triggerBurst() {
-  jellyfishList.forEach(j => j.burst());
-  peatWorms.forEach(w => w.burst());
+  jellyfishList.forEach(j => { j.burst(); j.state.disturbedTime = 8.0; });
+  peatWorms.forEach(w => { w.burst(); w.state.disturbedTime = 8.0; });
   playBurstSound();
 
   // UI button animations & text flare
@@ -3810,7 +4666,9 @@ function triggerBurst() {
 
 burstBtn.addEventListener('click', triggerBurst);
 addEventListener('keydown', e => {
-  if (e.code === 'Space') {
+  if (e.code === 'Space') e.preventDefault();
+  // While piloting, Space is reserved for ascending; B is the burst hotkey.
+  if (e.code === 'KeyB' || (e.code === 'Space' && controlledJellyIndex < 0)) {
     e.preventDefault();
     triggerBurst();
   }
@@ -3830,6 +4688,49 @@ if (urlParams.has('sonar')) {
 if (urlParams.has('ambush')) {
   setTimeout(() => triggerAmbush(), 600);
 }
+
+window.THREE = THREE;
+window.SEASON = SEASON;
+window.debugParams = debugParams;
+window.jellyfishList = jellyfishList;
+window.peatWorms = peatWorms;
+window.activeSpores = activeSpores;
+window.checkSeasonalBreeding = checkSeasonalBreeding;
+window.spawnCourtshipSpores = spawnCourtshipSpores;
+window.spawnBreedingSpores = spawnCourtshipSpores;
+
+const gui = new GUI({ title: '✦ 暗河生態系 Debug 面板 [H] ✦', width: 285 });
+gui.domElement.style.position = 'fixed';
+gui.domElement.style.top = '72px';
+gui.domElement.style.left = '16px';
+gui.domElement.style.zIndex = '35';
+
+const fCam = gui.addFolder('🎮 遊戲視角控制 (SimonDev)');
+fCam.add(debugParams, 'cameraMode', ['3RD_PERSON', '1ST_PERSON']).name('視角模式 [V]').listen().onChange(() => updateViewModeUI());
+fCam.add(debugParams, 'chaseDistance', 80, 420, 5).name('3人稱跟隨距離');
+fCam.add(debugParams, 'chaseHeight', 10, 160, 2).name('3人稱仰角高度');
+fCam.add(debugParams, 'cameraDamping', 1.0, 20.0, 0.5).name('相機阻尼平滑度');
+
+const fAmbush = gui.addFolder('🪸 岩壁伏擊扁平形變');
+fAmbush.add(debugParams, 'flattenRatio', 0.08, 0.45, 0.01).name('傘體壓縮扁度');
+fAmbush.add(debugParams, 'flattenSpread', 1.1, 2.0, 0.05).name('徑向吸盤擴張');
+fAmbush.add(debugParams, 'detachImpulse', 1.5, 6.0, 0.1).name('離壁衝量');
+
+const fSeason = gui.addFolder('🍂 地下水文季節系統 (Season)');
+fSeason.add(SEASON, 'mode', ['summer', 'winter']).name('季節狀態').listen().onChange(m => setSeasonMode(m));
+fSeason.add(SEASON, 'autoCycle').name('自動季節循環 [7]').listen();
+fSeason.add(SEASON, 'cycleDuration', 15, 120, 5).name('季節時長 (秒)');
+
+const fEnv = gui.addFolder('🌊 溶洞環境與微光');
+fEnv.add(debugParams, 'bloomStrength', 0.1, 1.8, 0.02).name('泛光強度').onChange(v => { bloomPass.strength = v; });
+fEnv.add(debugParams, 'causticsSpeed', 0.1, 3.0, 0.1).name('水波速度');
+
+const fAudio = gui.addFolder('🔊 螺旋摩擦共振發聲器 (IMG_2815.jpg)');
+fAudio.add(helicalAudio, 'masterVolume', 0.0, 1.0, 0.05).name('共振主音量');
+fAudio.add(helicalAudio, 'frictionRatio', 0.1, 2.5, 0.1).name('音銼摩擦質感');
+fAudio.add(helicalAudio, 'cavityResonance', 0.2, 3.0, 0.1).name('流體空腔共振');
+fAudio.add(helicalAudio, 'caveReverb', 0.0, 0.9, 0.05).name('溶洞水聲殘響');
+fAudio.add(helicalAudio, 'enabled').name('發聲總開關 [M]').listen().onChange(() => updateAudioButtonUI());
 
 // -------------------------------------------------------------
 // Main Render Loop
@@ -3874,6 +4775,8 @@ function renderLoop() {
   } else {
     // Free Orbit Controls (State 0: only update when not piloting creature)
     controls.update();
+    constrainCameraToCavern(camera.position);
+    camera.lookAt(controls.target);
   }
 
   // 2. Animate Bio-Sonar Pulse Wave
@@ -3894,6 +4797,11 @@ function renderLoop() {
   jellyfishList.forEach(j => j.update(dt));
   jellyfishList.forEach(j => j.animate(t, dt));
 
+  // 3. Update Biomechanical Helical Friction Resonance Audio Engine (IMG_2815.jpg)
+  if (helicalAudio && helicalAudio.isStarted) {
+    helicalAudio.update(dt, t, jellyfishList, controlledJellyIndex, camera, debugParams, SEASON);
+  }
+
   peatWorms.forEach(w => w.update(dt));
   peatWorms.forEach(w => w.animate(t, dt));
 
@@ -3910,10 +4818,61 @@ function renderLoop() {
   bloomPass.strength += (targetBloom - bloomPass.strength) * (1 - Math.exp(-4.0 * dt));
 
   
-  // Update subterranean cavern caustics, calcite crystals, and rising bubbles
+  // Update Subterranean Hydrological Season System
+  if (SEASON.autoCycle) {
+    SEASON.cycleTimer += dt;
+    if (SEASON.cycleTimer >= SEASON.cycleDuration) {
+      SEASON.cycleTimer = 0;
+      setSeasonMode(SEASON.mode === 'summer' ? 'winter' : 'summer');
+    }
+  }
+
+  // Smooth Water Level & Dormancy Interpolation
+  const targetLevel = (SEASON.mode === 'summer' ? 1.0 : 0.0);
+  SEASON.waterLevelProgress += (targetLevel - SEASON.waterLevelProgress) * (1.0 - Math.exp(-1.6 * dt));
+  SEASON.waterSurfaceY = THREE.MathUtils.lerp(-25.0, 190.0, SEASON.waterLevelProgress);
+  SEASON.dormancyFactor = 1.0 - SEASON.waterLevelProgress;
+
+  waterSurfaceMesh.position.y = SEASON.waterSurfaceY;
+  waterSurfaceMat.uniforms.uTime.value = t;
+
   cavernRockMat.uniforms.uTime.value = t;
+  cavernRockMat.uniforms.uWaterLevel.value = SEASON.waterSurfaceY;
+  cavernRockMat.uniforms.uWaterProgress.value = SEASON.waterLevelProgress;
+
   crystalMaterials.forEach(m => { m.uniforms.uTime.value = t; });
   updateBubbles(dt, t, anyBurst);
+
+  // Check Proximity Courtship Reproduction in Summer
+  checkSeasonalBreeding(dt, t);
+
+  // Update Courtship Spores
+  const spPos = sporeGeo.attributes.position;
+  const spCol = sporeGeo.attributes.color;
+  const spAlpha = sporeGeo.attributes.alpha;
+  for (let i = activeSpores.length - 1; i >= 0; i--) {
+    const sp = activeSpores[i];
+    sp.life -= dt * sp.decay;
+    sp.pos.addScaledVector(sp.vel, dt);
+    sp.vel.multiplyScalar(0.96);
+    if (sp.life <= 0) {
+      activeSpores.splice(i, 1);
+    }
+  }
+  for (let i = 0; i < SPORE_COUNT; i++) {
+    if (i < activeSpores.length) {
+      const sp = activeSpores[i];
+      spPos.setXYZ(i, sp.pos.x, sp.pos.y, sp.pos.z);
+      spCol.setXYZ(i, sp.color.r, sp.color.g, sp.color.b);
+      spAlpha.setX(i, sp.life);
+    } else {
+      spPos.setY(i, -9999);
+      spAlpha.setX(i, 0.0);
+    }
+  }
+  spPos.needsUpdate = true;
+  spCol.needsUpdate = true;
+  spAlpha.needsUpdate = true;
 
   stats.begin();
   composer.render();
